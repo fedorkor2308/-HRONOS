@@ -1,0 +1,10 @@
+# Files that never go into the image (like .gitignore, but for docker build).
+# node_modules: installed inside the image by npm ci (Windows builds would not work in Linux anyway).
+node_modules
+# Secrets: env values are passed by docker compose at runtime.
+.env
+.env.example
+# Not needed to run the API.
+Dockerfile
+.dockerignore
+*.log

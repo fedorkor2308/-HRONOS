@@ -1,0 +1,127 @@
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.settings h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 8px;
+  text-decoration: none;
+}
+
+.cal-dot.big {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.settings-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.settings-card h3 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+
+.field.color-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.color-field input[type="color"] {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.my-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.member-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-form {
+  display: flex;
+  gap: 8px;
+}
+
+.invite-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+/* invitation page */
+.invite-card {
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 28px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.invite-card .modal-actions {
+  justify-content: center;
+}
+
+@media (max-width: 520px) {
+  .member-list li {
+    flex-wrap: wrap;
+  }
+
+  .member-name {
+    flex-basis: 70%;
+  }
+}

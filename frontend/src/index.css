@@ -1,0 +1,98 @@
+/* global styles: all colors are variables, the dark theme only redefines them (see [data-theme="dark"] below) */
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --text: #1f2330;
+  --muted: #646b7d;
+  --border: #dfe2ea;
+  --primary: #4f6bed;
+  --primary-hover: #3d58d6;
+  --btn-bg: #4f6bed;
+  --btn-hover: #3d58d6;
+  --btn-danger: #b3261e;
+  --danger: #b3261e;
+  --ok: #1b7f4b;
+  --error-bg: #fdecea;
+  --ok-bg: #e8f5ee;
+  --hover: #f0f2f8;
+  --badge-bg: #eef0f6;
+  --badge-arrangement: #e6ecff;
+  --badge-reminder: #fff3d6;
+  --badge-task: #e3f6ec;
+  --badge-holiday: #fde4e2;
+  --radius: 10px;
+  color-scheme: light;   /* tells the browser to draw inputs, scrollbars and date pickers in light colors */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* dark theme: set by utils/theme.js as <html data-theme="dark"> */
+[data-theme="dark"] {
+  --bg: #12141b;
+  --surface: #1c1f29;
+  --text: #e6e8ef;
+  --muted: #9aa1b2;
+  --border: #2e3240;
+  --primary: #7b91ff;
+  --primary-hover: #95a6ff;
+  --btn-bg: #4a63db;
+  --btn-hover: #5a72e6;
+  --btn-danger: #c62828;
+  --danger: #ff8a80;
+  --ok: #6fd3a0;
+  --error-bg: #3a1f1f;
+  --ok-bg: #1b3328;
+  --hover: #262a36;
+  --badge-bg: #2a2e3b;
+  --badge-arrangement: #26305a;
+  --badge-reminder: #4a3b14;
+  --badge-task: #1d3d2d;
+  --badge-holiday: #4a2321;
+  color-scheme: dark;
+
+  /* fullcalendar reads its colors from these variables */
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: #232733;
+  --fc-border-color: var(--border);
+  --fc-today-bg-color: rgba(123, 145, 255, 0.12);
+  --fc-list-event-hover-bg-color: var(--hover);
+  --fc-button-bg-color: #2e3446;
+  --fc-button-border-color: #2e3446;
+  --fc-button-hover-bg-color: #3a4258;
+  --fc-button-hover-border-color: #3a4258;
+  --fc-button-active-bg-color: #4a5470;
+  --fc-button-active-border-color: #4a5470;
+}
+
+/* border-box: width includes padding and border, makes layouts easier to reason about */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--primary);
+}
+
+/* inputs don't inherit the page font and colors by default */
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  color: var(--text);
+  background: var(--surface);
+}

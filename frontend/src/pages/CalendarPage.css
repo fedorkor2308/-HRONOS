@@ -1,0 +1,397 @@
+/* ---------- page layout: sidebar left, calendar right ---------- */
+
+.calendar-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;   /* fixed sidebar, calendar takes the rest */
+  gap: 16px;
+  align-items: start;
+}
+
+.calendar-main {
+  height: calc(100vh - 150px);   /* full screen minus header and search row */
+  min-height: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-width: 0;   /* without this a wide grid can push the page wider than the screen */
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- sidebar ---------- */
+
+.sidebar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+
+.sidebar summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 16px 0 6px;
+}
+
+.cal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cal-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.cal-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.cal-settings {
+  text-decoration: none;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+
+.cal-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cal-add input:first-child {
+  flex: 1 1 120px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.cal-add input[type="color"] {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.btn-small {
+  padding: 4px 8px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+/* ---------- type badges and tags ---------- */
+
+.type-badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+}
+
+.type-arrangement { background: var(--badge-arrangement); }
+.type-reminder { background: var(--badge-reminder); }
+.type-task { background: var(--badge-task); }
+.type-holiday { background: var(--badge-holiday); }
+
+.tag {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- search ---------- */
+
+.search {
+  position: relative;   /* results list is positioned under the input */
+  flex: 1;
+  max-width: 480px;
+}
+
+.search input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.search-results button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.search-results button:hover,
+.search-results button:focus {
+  background: var(--hover);
+}
+
+.search-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-time {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.search-empty {
+  padding: 8px;
+}
+
+/* ---------- modal ---------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;   /* = top/right/bottom/left 0, covers the whole screen */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 24, 35, 0.45);
+}
+
+.modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-head h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;   /* very long titles break instead of overflowing */
+}
+
+.icon-btn {
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.preview p {
+  margin: 8px 0;
+}
+
+.preview-time {
+  font-weight: 600;
+}
+
+.preview-desc {
+  white-space: pre-wrap;   /* keeps line breaks the user typed */
+}
+
+/* ---------- event editor page ---------- */
+
+.editor {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.editor h1 {
+  margin-top: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.type-switch {
+  display: flex;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.type-switch legend {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.type-switch label {
+  flex: 1;
+  text-align: center;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.type-switch label.active {
+  border-color: var(--primary);
+  background: rgba(79, 107, 237, 0.08);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.type-switch input {
+  position: absolute;   /* radio hidden visually, the label is the button; still works with keyboard */
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- fullcalendar tweaks ---------- */
+
+.fc .fc-toolbar-title {
+  font-size: 1.2rem;
+}
+
+.fc .fc-button {
+  padding: 4px 10px;
+}
+
+.fc .ev-done .fc-event-title {
+  text-decoration: line-through;   /* finished tasks are crossed out */
+  opacity: 0.7;
+}
+
+.fc .fc-week-number,
+.fc .fc-timegrid-axis-cushion {
+  font-size: 0.75rem;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 900px) {
+  .calendar-layout {
+    grid-template-columns: 1fr;   /* sidebar above the calendar */
+  }
+
+  .calendar-main {
+    height: calc(100vh - 130px);
+    padding: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .calendar-top {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .calendar-top .btn {
+    width: 100%;
+  }
+
+  .editor {
+    padding: 16px;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: 1rem;
+  }
+}

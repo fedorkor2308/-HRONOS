@@ -1,0 +1,39 @@
+services:
+  mongo:
+    image: mongo:8
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:   # "running" is not "ready", so ping mongo until it answers
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    env_file: ./backend/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/chronos   # inside compose mongo is reached by service name, not localhost
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000   # browser runs on the host, so localhost, not "backend"
+    ports:
+      - "5173:80"   # same address as in local dev, so backend CORS (CLIENT_URL) stays the same
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

@@ -1,0 +1,200 @@
+/* ---------- layout ---------- */
+
+.layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-main {
+  flex: 1;   /* takes all space under the header */
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 16px;   /* 16px side gap so content never touches the screen edge on phones */
+}
+
+/* ---------- header ---------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;   /* stays on top while scrolling */
+  top: 0;
+  z-index: 10;
+}
+
+.header-logo {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-user {
+  color: var(--muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;   /* long logins end with "..." instead of breaking the header */
+  white-space: nowrap;
+}
+
+/* ---------- buttons ---------- */
+
+.theme-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 1.2rem;
+  border-radius: 50%;
+  color: var(--text);
+}
+
+.theme-btn:hover {
+  background: var(--hover);
+}
+
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--btn-bg);
+  border-radius: var(--radius);
+  background: var(--btn-bg);   /* separate from --primary: in the dark theme links are lighter, but white text needs a darker button */
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.btn:hover {
+  background: var(--btn-hover);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  border-color: var(--primary);
+  background: transparent;
+  color: var(--primary);
+}
+
+.btn-ghost:hover {
+  background: rgba(79, 107, 237, 0.08);
+}
+
+.btn-danger {
+  background: var(--btn-danger);
+  border-color: var(--btn-danger);
+}
+
+.btn-danger:hover {
+  background: var(--btn-danger);
+  filter: brightness(1.1);
+}
+
+.btn-full {
+  width: 100%;
+}
+
+/* ---------- forms ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;   /* lets flex children shrink below their content width on small screens */
+}
+
+.field > span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--danger);
+}
+
+/* ---------- auth pages ---------- */
+
+.auth-card {
+  max-width: 440px;
+  margin: 32px auto;
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.auth-card h1 {
+  margin-top: 0;
+}
+
+.auth-switch {
+  margin-bottom: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-page {
+  text-align: center;
+  padding: 48px 0;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 520px) {
+  .field-row {
+    flex-direction: column;   /* two password fields under each other on phones */
+  }
+
+  .auth-card {
+    margin: 8px auto;
+    padding: 20px 16px;
+  }
+}

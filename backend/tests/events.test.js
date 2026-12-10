@@ -1,0 +1,91 @@
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import CalendarMember from '../src/models/calendarMember.model.js';
+import { startApp, stopApp, call, newUser } from './helpers.js';
+
+
+const WEEK = 'from=2026-12-07T00:00:00Z&to=2026-12-14T00:00:00Z';
+
+
+describe('events', () => {
+    let owner, member, stranger, shared;
+
+    before(async () => {
+        await startApp();
+        owner = await newUser('owner');
+        member = await newUser('member');
+        stranger = await newUser('stranger');
+        shared = (await call('POST', '/calendars', owner.token, { name: 'Shared', color: '#ff8800' })).body;
+        await CalendarMember.create({ calendar: shared._id, user: member.id, role: 'member', color: '#00aa00' });   // same as an accepted invite
+    });
+    after(stopApp);
+
+    const create = (user, body) => call('POST', '/events', user.token, body);
+
+    it('fills the end by type: arrangement +60 min, all-day +1 day, reminder = start', async () => {
+        const a = await create(owner, { type: 'arrangement', calendar: shared._id, title: 'Team meeting', start: '2026-12-10T10:00:00Z' });
+        assert.equal(a.status, 201);
+        assert.equal(a.body.end, '2026-12-10T11:00:00.000Z');
+        const t = await create(owner, { type: 'task', calendar: owner.mainId, title: 'Exam prep', start: '2026-12-12T00:00:00Z', allDay: true, tag: 'Study' });
+        assert.equal(t.body.end, '2026-12-13T00:00:00.000Z');
+        assert.equal(t.body.tag, 'study');
+        assert.equal(t.body.done, false);
+        const r = await create(owner, { type: 'reminder', calendar: owner.mainId, title: 'Call mom', start: '2026-12-11T09:00:00Z', end: '2026-12-11T12:00:00Z' });
+        assert.equal(r.body.end, r.body.start);
+    });
+
+    it('rejects bad input (400) and non-members (403)', async () => {
+        const base = { type: 'task', calendar: owner.mainId, title: 'x', start: '2026-12-12T10:00:00Z' };
+        assert.equal((await create(owner, { ...base, type: 'meeting' })).status, 400);
+        assert.equal((await create(owner, { ...base, title: '' })).status, 400);
+        assert.equal((await create(owner, { ...base, start: 'not a date' })).status, 400);
+        assert.equal((await create(owner, { ...base, priority: 'urgent' })).status, 400);
+        assert.equal((await create(owner, { ...base, type: 'arrangement', end: '2026-12-12T09:00:00Z' })).status, 400);
+        assert.equal((await create(stranger, { ...base, calendar: shared._id })).status, 403);
+    });
+
+    it('lists events overlapping the range, sorted, with filters', async () => {
+        const all = await call('GET', `/events?${WEEK}`, owner.token);
+        assert.deepEqual(all.body.map(e => e.title), ['Team meeting', 'Call mom', 'Exam prep']);
+        assert.equal((await call('GET', `/events?${WEEK}&types=task,reminder`, owner.token)).body.length, 2);
+        assert.equal((await call('GET', `/events?${WEEK}&tag=study`, owner.token)).body.length, 1);
+        assert.equal((await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body.length, 1);
+        const midDay = await call('GET', '/events?from=2026-12-12T12:00:00Z&to=2026-12-12T13:00:00Z', owner.token);
+        assert.deepEqual(midDay.body.map(e => e.title), ['Exam prep']);   // all-day event overlaps a short range
+    });
+
+    it('searches titles safely and validates the range', async () => {
+        assert.equal((await call('GET', '/events?q=MEET', owner.token)).body.length, 1);
+        assert.equal((await call('GET', '/events?q=c%2B%2B(', owner.token)).status, 200);   // regex characters are plain text
+        assert.equal((await call('GET', '/events', owner.token)).status, 400);   // no range and no search
+        assert.equal((await call('GET', '/events?from=2026-01-01&to=2028-01-01', owner.token)).status, 400);   // > 400 days
+        assert.equal((await call('GET', `/events?${WEEK}`, stranger.token)).body.length, 0);
+    });
+
+    it('creator or owner can edit; type and calendar cannot change', async () => {
+        const [meeting] = (await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body;
+        assert.equal((await call('PATCH', `/events/${meeting._id}`, member.token, { title: 'hacked' })).status, 403);
+        const view = await call('GET', `/events/${meeting._id}`, member.token);
+        assert.equal(view.body.canEdit, false);
+
+        const mine = await create(member, { type: 'task', calendar: shared._id, title: 'Member task', start: '2026-12-10T08:00:00Z' });
+        assert.equal(mine.body.color, '#00aa00');   // member's own color
+        const moved = await call('PATCH', `/events/${mine.body._id}`, member.token, { start: '2026-12-11T08:00:00Z', type: 'reminder', calendar: owner.mainId });
+        assert.equal(moved.body.type, 'task');
+        assert.equal(moved.body.calendar, shared._id);
+        assert.equal((await call('DELETE', `/events/${mine.body._id}`, owner.token)).status, 204);   // owner deletes anyone's
+    });
+
+    it('deleting a calendar deletes its events', async () => {
+        const [meeting] = (await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body;
+        await call('DELETE', `/calendars/${shared._id}`, owner.token);
+        assert.equal((await call('GET', `/events/${meeting._id}`, owner.token)).status, 404);
+    });
+
+    it('lists a virtual holidays calendar and works when the holidays API is down', async () => {
+        const calendars = (await call('GET', '/calendars', owner.token)).body;
+        assert.equal(calendars.at(-1)._id, 'holidays');
+        const december = await call('GET', '/events?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z', owner.token);
+        assert.equal(december.status, 200);   // the api is unreachable in tests -> no holidays, no error
+    });
+});

@@ -1,0 +1,7 @@
+# not copied into the image
+node_modules
+dist
+.env
+Dockerfile
+.dockerignore
+*.log
