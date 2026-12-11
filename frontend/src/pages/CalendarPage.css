@@ -282,6 +282,51 @@
   white-space: pre-wrap;   /* keeps line breaks the user typed */
 }
 
+.share-box {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-row {
+  display: flex;
+  gap: 8px;
+}
+
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.shared-card {
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.shared-card h1 {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.shared-actions {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
 /* ---------- event editor page ---------- */
 
 .editor {
