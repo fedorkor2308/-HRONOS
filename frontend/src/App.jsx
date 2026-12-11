@@ -6,6 +6,7 @@ import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import VerifyEmail from './pages/VerifyEmail';
 import CalendarPage from './pages/CalendarPage';
 import EventEditor from './pages/EventEditor';
 import CalendarSettings from './pages/CalendarSettings';
@@ -33,6 +34,7 @@ function App() {
       <Route element={<Layout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email/:token" element={<VerifyEmail />} />
         <Route path="/invitations/:token" element={<InvitationPage />} />
 
         <Route element={<RequireAuth />}>

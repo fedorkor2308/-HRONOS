@@ -160,6 +160,22 @@
   color: var(--danger);
 }
 
+.form-success {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.verify-actions {
+  margin-top: 16px;
+}
+
+.verify-link {
+  text-align: center;
+}
+
 /* ---------- auth pages ---------- */
 
 .auth-card {

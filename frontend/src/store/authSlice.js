@@ -11,15 +11,18 @@ export const loginUser = createAsyncThunk('auth/login', async ({ identifier, pas
         localStorage.setItem('token', data.token);   // survives page reload
         return data.user;
     }
-    catch (err) { return rejectWithValue(errorText(err)); }
+    catch (err) {
+        return rejectWithValue({
+            error: errorText(err),
+            unverifiedEmail: err.response?.data?.needsVerification ? err.response.data.email : '',
+        });
+    }
 });
 
 
 export const registerUser = createAsyncThunk('auth/register', async (body, { rejectWithValue }) => {
     try {
-        const data = await authApi.register(body);
-        localStorage.setItem('token', data.token);   // backend logs in right away after register
-        return data.user;
+        return await authApi.register(body);
     }
     catch (err) { return rejectWithValue(errorText(err)); }
 });
@@ -46,10 +49,12 @@ const authSlice = createSlice({
         user: null,
         status: 'idle',   // idle | loading | failed
         error: '',
+        unverifiedEmail: '',
     },
     reducers: {
         clearAuthError(state) {
             state.error = '';
+            state.unverifiedEmail = '';
         },
         sessionExpired(state) {   // called when the api answers 401 (token expired)
             state.token = null;
@@ -57,21 +62,34 @@ const authSlice = createSlice({
         },
     },
     extraReducers: (builder) => {
-        // login and register work the same way, so they share the handlers
-        for (const thunk of [loginUser, registerUser]) {
-            builder
-                .addCase(thunk.pending, (state) => { state.status = 'loading'; state.error = ''; })
-                .addCase(thunk.fulfilled, (state, action) => {
-                    state.status = 'idle';
-                    state.user = action.payload;
-                    state.token = localStorage.getItem('token');
-                })
-                .addCase(thunk.rejected, (state, action) => {
-                    state.status = 'failed';
-                    state.error = action.payload;
-                });
-        }
         builder
+            .addCase(loginUser.pending, (state) => {
+                state.status = 'loading';
+                state.error = '';
+                state.unverifiedEmail = '';
+            })
+            .addCase(loginUser.fulfilled, (state, action) => {
+                state.status = 'idle';
+                state.user = action.payload;
+                state.token = localStorage.getItem('token');
+                state.unverifiedEmail = '';
+            })
+            .addCase(loginUser.rejected, (state, action) => {
+                state.status = 'failed';
+                state.error = action.payload?.error || 'Login failed.';
+                state.unverifiedEmail = action.payload?.unverifiedEmail || '';
+            })
+            .addCase(registerUser.pending, (state) => {
+                state.status = 'loading';
+                state.error = '';
+            })
+            .addCase(registerUser.fulfilled, (state) => {
+                state.status = 'idle';
+            })
+            .addCase(registerUser.rejected, (state, action) => {
+                state.status = 'failed';
+                state.error = action.payload;
+            })
             .addCase(fetchMe.fulfilled, (state, action) => { state.user = action.payload; })
             .addCase(fetchMe.rejected, (state) => { state.token = null; state.user = null; })
             .addCase(logoutUser.fulfilled, (state) => { state.token = null; state.user = null; });
