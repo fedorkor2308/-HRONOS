@@ -43,6 +43,18 @@ const userSchema = new mongoose.Schema({
             message: 'Unknown timezone.',
         },
     },
+    isVerified: {
+        type: Boolean,
+        default: false,
+    },
+    verificationToken: {
+        type: String,
+        select: false,
+    },
+    verificationTokenExpires: {
+        type: Date,
+        select: false,
+    },
 }, { timestamps: true });   // adds createdAt and updatedAt automatically
 
 

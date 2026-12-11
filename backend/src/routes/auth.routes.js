@@ -1,12 +1,18 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.middleware.js';
-import { register, login, logout, me } from '../controllers/auth.controller.js';
+import { register, verifyEmail, resendVerification, login, logout, me } from '../controllers/auth.controller.js';
 
 
 const router = Router();
 
 
 router.post('/register', register);
+
+
+router.post('/verify-email/:token', verifyEmail);
+
+
+router.post('/resend-verification', resendVerification);
 
 
 router.post('/login', login);

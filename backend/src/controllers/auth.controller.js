@@ -1,7 +1,31 @@
+import crypto from 'crypto';
 import User from '../models/user.model.js';
 import { signToken } from '../utils/token.js';
 import { hashPassword, comparePassword } from '../utils/password.js';
+import { trySendEmail, escapeHtml } from '../utils/email.js';
 import { createMainCalendar } from '../services/calendar.service.js';
+
+
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+
+
+function createVerificationToken() {
+    return crypto.randomBytes(32).toString('hex');
+}
+
+
+async function sendVerificationEmail(user, token) {
+    const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const link = `${baseUrl}/verify-email/${token}`;
+    return trySendEmail({
+        to: user.email,
+        subject: 'Confirm your email in Chronos',
+        html: `<p>Hello, <b>${escapeHtml(user.login)}</b>!</p>
+               <p>Please confirm your email address to activate your Chronos account:</p>
+               <p><a href="${link}">Confirm email</a></p>
+               <p>This link is valid for 24 hours.</p>`,
+    });
+}
 
 
 async function register(req, res, next) {
@@ -10,7 +34,7 @@ async function register(req, res, next) {
         if (!login || !email || !password || !password_confirmation) {
             return res.status(400).json({ error: 'Login, email, password and confirmation are required.' });
         }
-        if ([login, email, password, password_confirmation].some(v => typeof v !== 'string')) {   // blocks {"login": {"$ne": ""}} tricks and numbers
+        if ([login, email, password, password_confirmation].some(v => typeof v !== 'string')) {
             return res.status(400).json({ error: 'Fields must be text.' });
         }
         if (password !== password_confirmation) {
@@ -25,20 +49,82 @@ async function register(req, res, next) {
         if (await User.exists({ login: login.trim() })) {
             return res.status(409).json({ error: 'Login already exists.' });
         }
-        // format checks (email, login chars, country, timezone) are in the schema -> ValidationError -> 400 in app.js
+        const verificationToken = createVerificationToken();
+        const verificationTokenExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
         const user = await User.create({
-            login, email, fullName, country, timezone,
+            login,
+            email,
+            fullName,
+            country,
+            timezone,
             password: await hashPassword(password),
+            isVerified: false,
+            verificationToken,
+            verificationTokenExpires,
         });
         try {
             await createMainCalendar(user._id);
         }
         catch (err) {
-            await User.deleteOne({ _id: user._id });   // user without main calendar is broken -> undo
+            await User.deleteOne({ _id: user._id });
             throw err;
         }
-        const token = signToken({ id: user._id });   // logged in right away, no email confirmation
-        res.status(201).json({ token, user: await User.findById(user._id) });   // re-read so password is not sent
+        const mail = await sendVerificationEmail(user, verificationToken);
+        res.status(201).json({
+            message: 'Registration successful. Please check your email to confirm your account.',
+            user: await User.findById(user._id),
+            emailSent: mail.sent,
+        });
+    }
+    catch (err) { next(err); }
+}
+
+
+async function verifyEmail(req, res, next) {
+    try {
+        const { token } = req.params;
+        if (typeof token !== 'string' || !token.trim()) {
+            return res.status(400).json({ error: 'Invalid or expired verification link.' });
+        }
+        const user = await User.findOne({ verificationToken: token }).select('+verificationToken +verificationTokenExpires');
+        if (!user) {
+            return res.status(400).json({ error: 'Invalid or expired verification link.' });
+        }
+        if (!user.verificationTokenExpires || user.verificationTokenExpires < new Date()) {
+            return res.status(410).json({ error: 'Verification link has expired. Please request a new one.' });
+        }
+        user.isVerified = true;
+        user.verificationToken = undefined;
+        user.verificationTokenExpires = undefined;
+        await user.save();
+        res.json({ message: 'Email confirmed! You can now log in.' });
+    }
+    catch (err) { next(err); }
+}
+
+
+async function resendVerification(req, res, next) {
+    try {
+        const { email } = req.body;
+        if (typeof email !== 'string' || !email.trim()) {
+            return res.status(400).json({ error: 'Email is required.' });
+        }
+        const user = await User.findOne({ email: email.toLowerCase().trim() });
+        if (!user) {
+            return res.status(404).json({ error: 'User with this email was not found.' });
+        }
+        if (user.isVerified) {
+            return res.status(400).json({ error: 'Email is already confirmed.' });
+        }
+        const verificationToken = createVerificationToken();
+        user.verificationToken = verificationToken;
+        user.verificationTokenExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
+        await user.save();
+        const mail = await sendVerificationEmail(user, verificationToken);
+        res.json({
+            message: 'Confirmation email sent.',
+            emailSent: mail.sent,
+        });
     }
     catch (err) { next(err); }
 }
@@ -46,14 +132,21 @@ async function register(req, res, next) {
 
 async function login(req, res, next) {
     try {
-        const { identifier, password } = req.body;   // identifier = login or email
+        const { identifier, password } = req.body;
         if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier || !password) {
             return res.status(400).json({ error: 'Login/email and password are required.' });
         }
         const value = identifier.trim();
         const user = await User.findOne({ $or: [{ email: value.toLowerCase() }, { login: value }] }).select('+password');
         if (!user || !await comparePassword(password, user.password)) {
-            return res.status(401).json({ error: 'Invalid credentials.' });   // same text for both, don't reveal which one is wrong
+            return res.status(401).json({ error: 'Invalid credentials.' });
+        }
+        if (!user.isVerified) {
+            return res.status(403).json({
+                error: 'Please confirm your email before logging in.',
+                needsVerification: true,
+                email: user.email,
+            });
         }
         const token = signToken({ id: user._id });
         user.password = undefined;
@@ -63,7 +156,7 @@ async function login(req, res, next) {
 }
 
 
-async function logout(req, res) {   // token lives in localStorage, the frontend just deletes it
+async function logout(req, res) {
     res.json({ message: 'Logged out.' });
 }
 
@@ -71,11 +164,11 @@ async function logout(req, res) {   // token lives in localStorage, the frontend
 async function me(req, res, next) {
     try {
         const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ error: 'User not found.' });   // e.g. account deleted, token still valid
+        if (!user) return res.status(404).json({ error: 'User not found.' });
         res.json({ user });
     }
     catch (err) { next(err); }
 }
 
 
-export { register, login, logout, me };
+export { register, verifyEmail, resendVerification, login, logout, me };
