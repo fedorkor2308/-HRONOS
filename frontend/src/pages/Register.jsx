@@ -7,6 +7,8 @@ import { errorText } from '../api/client';
 import { COUNTRIES, guessCountry, browserTimezone } from '../utils/countries';
 
 
+// checks in the browser before calling the api = instant feedback
+// the backend checks everything again (never trust the client)
 function validate(form) {
   if (!form.login || !form.email || !form.password || !form.password_confirmation) return 'Please fill in all required fields.';
   if (!/^[a-zA-Z0-9_]{3,30}$/.test(form.login)) return 'Login: 3-30 characters, letters, numbers and _ only.';
@@ -31,7 +33,7 @@ function Register() {
     fullName: '',
     password: '',
     password_confirmation: '',
-    country: guessCountry(),
+    country: guessCountry(),   // for the holidays calendar, user can change it
   });
 
   useEffect(() => {
@@ -47,7 +49,7 @@ function Register() {
     const problem = validate(form);
     setLocalError(problem);
     if (problem) return;
-    const result = await dispatch(registerUser({ ...form, timezone: browserTimezone() }));
+    const result = await dispatch(registerUser({ ...form, timezone: browserTimezone() }));   // timezone is taken silently from the browser
     if (registerUser.fulfilled.match(result)) {
       setSentInfo({
         email: result.payload.user.email,
@@ -101,7 +103,7 @@ function Register() {
     );
   }
 
-  const shownError = localError || error;
+  const shownError = localError || error;   // local check first, otherwise the backend's answer
 
   return (
     <section className="auth-card">
@@ -149,3 +151,5 @@ function Register() {
 
 
 export default Register;
+
+// key={c.code} in the list: react needs a stable unique key to know which <option> is which between renders

@@ -42,6 +42,7 @@ async function call(method, path, token, body) {
 }
 
 
+// registers a user and returns { token, id, email, mainId }
 async function newUser(login, extra = {}) {
     const email = `${login}@test.com`;
     const r = await call('POST', '/auth/register', null, {

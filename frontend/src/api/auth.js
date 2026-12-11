@@ -10,7 +10,7 @@ const verifyEmail = (token) => api.post(`/auth/verify-email/${token}`).then(r =>
 const resendVerification = (email) => api.post('/auth/resend-verification', { email }).then(r => r.data);
 
 
-const login = (identifier, password) => api.post('/auth/login', { identifier, password }).then(r => r.data);
+const login = (identifier, password) => api.post('/auth/login', { identifier, password }).then(r => r.data);   // { token, user }
 
 
 const getMe = () => api.get('/auth/me').then(r => r.data.user);

@@ -15,9 +15,9 @@ describe('auth', () => {
         const r = await call('POST', '/auth/register', null, user);
         assert.equal(r.status, 201);
         assert.equal(r.body.token, undefined);
-        assert.equal(r.body.user.email, 'anna@test.com');
+        assert.equal(r.body.user.email, 'anna@test.com');   // stored lowercase
         assert.equal(r.body.user.isVerified, false);
-        assert.equal(r.body.user.password, undefined);
+        assert.equal(r.body.user.password, undefined);   // never sent back
         assert.equal(r.body.user.verificationToken, undefined);
 
         const blocked = await call('POST', '/auth/login', null, { identifier: 'anna', password: 'secret123' });
@@ -57,11 +57,11 @@ describe('auth', () => {
 
     it('validates input (400)', async () => {
         const cases = [
-            { ...user, login: 'b1', email: 'b1@test.com', password_confirmation: 'other123' },
+            { ...user, login: 'b1', email: 'b1@test.com', password_confirmation: 'other123' },   // passwords differ
             { ...user, login: 'b2', email: 'not-an-email' },
             { ...user, login: 'b3', email: 'b3@test.com', password: 'short', password_confirmation: 'short' },
             { ...user, login: 'b4', email: 'b4@test.com', timezone: 'Mars/Base' },
-            { ...user, login: { $ne: '' }, email: 'b5@test.com' },
+            { ...user, login: { $ne: '' }, email: 'b5@test.com' },   // NoSQL injection attempt
         ];
         for (const body of cases) {
             assert.equal((await call('POST', '/auth/register', null, body)).status, 400, JSON.stringify(body));

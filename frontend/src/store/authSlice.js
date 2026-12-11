@@ -3,10 +3,12 @@ import * as authApi from '../api/auth';
 import { errorText } from '../api/client';
 
 
+// thunks = async actions: they call the api, then redux runs pending/fulfilled/rejected below
+// rejectWithValue passes our readable error text to the "rejected" case
 export const loginUser = createAsyncThunk('auth/login', async ({ identifier, password }, { rejectWithValue }) => {
     try {
         const data = await authApi.login(identifier, password);
-        localStorage.setItem('token', data.token);
+        localStorage.setItem('token', data.token);   // survives page reload
         return data.user;
     }
     catch (err) {
@@ -35,7 +37,7 @@ export const fetchMe = createAsyncThunk('auth/me', async (_, { rejectWithValue }
 
 
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
-    try { await authApi.logout(); } catch {}
+    try { await authApi.logout(); } catch {}   // even if the call fails, log out locally
     localStorage.removeItem('token');
 });
 
@@ -43,9 +45,9 @@ export const logoutUser = createAsyncThunk('auth/logout', async () => {
 const authSlice = createSlice({
     name: 'auth',
     initialState: {
-        token: localStorage.getItem('token'),
+        token: localStorage.getItem('token'),   // logged in after reload if a token is saved
         user: null,
-        status: 'idle',
+        status: 'idle',   // idle | loading | failed
         error: '',
         unverifiedEmail: '',
     },
@@ -54,7 +56,7 @@ const authSlice = createSlice({
             state.error = '';
             state.unverifiedEmail = '';
         },
-        sessionExpired(state) {
+        sessionExpired(state) {   // called when the api answers 401 (token expired)
             state.token = null;
             state.user = null;
         },
@@ -97,3 +99,6 @@ const authSlice = createSlice({
 
 export const { clearAuthError, sessionExpired } = authSlice.actions;
 export default authSlice.reducer;
+
+// state.auth.token = "am I logged in", state.auth.user = who I am (loaded by fetchMe after reload)
+// pages read them with useSelector((state) => state.auth)

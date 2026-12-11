@@ -34,7 +34,7 @@ async function register(req, res, next) {
         if (!login || !email || !password || !password_confirmation) {
             return res.status(400).json({ error: 'Login, email, password and confirmation are required.' });
         }
-        if ([login, email, password, password_confirmation].some(v => typeof v !== 'string')) {
+        if ([login, email, password, password_confirmation].some(v => typeof v !== 'string')) {   // blocks {"login": {"$ne": ""}} tricks and numbers
             return res.status(400).json({ error: 'Fields must be text.' });
         }
         if (password !== password_confirmation) {
@@ -49,6 +49,7 @@ async function register(req, res, next) {
         if (await User.exists({ login: login.trim() })) {
             return res.status(409).json({ error: 'Login already exists.' });
         }
+        // format checks (email, login chars, country, timezone) are in the schema -> ValidationError -> 400 in app.js
         const verificationToken = createVerificationToken();
         const verificationTokenExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
         const user = await User.create({
@@ -66,13 +67,13 @@ async function register(req, res, next) {
             await createMainCalendar(user._id);
         }
         catch (err) {
-            await User.deleteOne({ _id: user._id });
+            await User.deleteOne({ _id: user._id });   // user without main calendar is broken -> undo
             throw err;
         }
         const mail = await sendVerificationEmail(user, verificationToken);
         res.status(201).json({
             message: 'Registration successful. Please check your email to confirm your account.',
-            user: await User.findById(user._id),
+            user: await User.findById(user._id),   // re-read so password is not sent
             emailSent: mail.sent,
         });
     }
@@ -132,14 +133,14 @@ async function resendVerification(req, res, next) {
 
 async function login(req, res, next) {
     try {
-        const { identifier, password } = req.body;
+        const { identifier, password } = req.body;   // identifier = login or email
         if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier || !password) {
             return res.status(400).json({ error: 'Login/email and password are required.' });
         }
         const value = identifier.trim();
         const user = await User.findOne({ $or: [{ email: value.toLowerCase() }, { login: value }] }).select('+password');
         if (!user || !await comparePassword(password, user.password)) {
-            return res.status(401).json({ error: 'Invalid credentials.' });
+            return res.status(401).json({ error: 'Invalid credentials.' });   // same text for both, don't reveal which one is wrong
         }
         if (!user.isVerified) {
             return res.status(403).json({
@@ -156,7 +157,7 @@ async function login(req, res, next) {
 }
 
 
-async function logout(req, res) {
+async function logout(req, res) {   // token lives in localStorage, the frontend just deletes it
     res.json({ message: 'Logged out.' });
 }
 
@@ -164,7 +165,7 @@ async function logout(req, res) {
 async function me(req, res, next) {
     try {
         const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ error: 'User not found.' });
+        if (!user) return res.status(404).json({ error: 'User not found.' });   // e.g. account deleted, token still valid
         res.json({ user });
     }
     catch (err) { next(err); }

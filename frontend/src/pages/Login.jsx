@@ -14,21 +14,22 @@ function Login() {
   const [resending, setResending] = useState(false);
   const [resendInfo, setResendInfo] = useState(null);
 
-  useEffect(() => {
+  useEffect(() => {   // don't show an old error from the register page
     dispatch(clearAuthError());
   }, [dispatch]);
 
-  if (token) {
+  if (token) {   // logged in (also right after a successful login) -> go where the user wanted to go
     return <Navigate to={location.state?.from || '/'} replace />;
   }
 
+  // one handler for all inputs: the input's name attribute says which field to update
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setResendInfo(null);
   };
 
   const onSubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault();   // stop the browser from reloading the page on submit
     setResendInfo(null);
     dispatch(loginUser(form));
   };
@@ -87,3 +88,7 @@ function Login() {
 
 
 export default Login;
+
+// controlled inputs: value comes from state, onChange writes to state -> react always knows the current text
+// noValidate turns off the browser's own popups, we show the backend's error text instead
+// state={location.state} on the link keeps "from" (e.g. invitation link) when switching to sign up
