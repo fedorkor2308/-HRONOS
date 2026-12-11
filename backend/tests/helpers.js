@@ -42,13 +42,17 @@ async function call(method, path, token, body) {
 }
 
 
-// registers a user and returns { token, id, email, mainId }
 async function newUser(login, extra = {}) {
+    const email = `${login}@test.com`;
     const r = await call('POST', '/auth/register', null, {
-        login, email: `${login}@test.com`, password: 'secret123', password_confirmation: 'secret123', ...extra,
+        login, email, password: 'secret123', password_confirmation: 'secret123', ...extra,
     });
-    const calendars = await call('GET', '/calendars', r.body.token);
-    return { token: r.body.token, id: r.body.user._id, email: r.body.user.email, mainId: calendars.body.find(c => c.isMyMain)._id };
+    const { default: User } = await import('../src/models/user.model.js');
+    const created = await User.findById(r.body.user._id).select('+verificationToken');
+    await call('POST', `/auth/verify-email/${created.verificationToken}`);
+    const loggedIn = await call('POST', '/auth/login', null, { identifier: login, password: 'secret123' });
+    const calendars = await call('GET', '/calendars', loggedIn.body.token);
+    return { token: loggedIn.body.token, id: loggedIn.body.user._id, email: loggedIn.body.user.email, mainId: calendars.body.find(c => c.isMyMain)._id };
 }
 
 
