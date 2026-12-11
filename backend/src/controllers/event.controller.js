@@ -1,9 +1,10 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Event, { TYPES, MODELS } from '../models/event.model.js';
 import CalendarMember from '../models/calendarMember.model.js';
 import User from '../models/user.model.js';
 import Calendar from '../models/calendar.model.js';
-import { sendEventInvites } from '../services/invitation.service.js';
+import { sendEventInvites, sendSharedEventLink } from '../services/invitation.service.js';
 import { addColors, canEdit, escapeRegex } from '../services/event.service.js';
 import { HOLIDAYS_ID, getHolidayEvents } from '../services/holiday.service.js';
 
@@ -130,8 +131,10 @@ async function createEvent(req, res, next) {
 
 async function getEvent(req, res, next) {   // req.event and req.membership come from requireEventAccess
     try {
+        const editable = canEdit(req.event, req.membership, req.user.id);
         const [result] = await addColors([req.event]);
-        res.json({ ...result, canEdit: canEdit(req.event, req.membership, req.user.id) });
+        if (!editable) delete result.shareToken;
+        res.json({ ...result, canEdit: editable });
     }
     catch (err) { next(err); }
 }
@@ -170,4 +173,138 @@ async function deleteEvent(req, res, next) {
 }
 
 
-export { getEvents, createEvent, getEvent, updateEvent, deleteEvent };
+async function shareEvent(req, res, next) {
+    try {
+        if (!canEdit(req.event, req.membership, req.user.id)) {
+            return res.status(403).json({ error: 'You can share only your own events.' });
+        }
+        if (!req.event.shareToken) {
+            const shareToken = crypto.randomBytes(32).toString('hex');
+            await Event.updateOne({ _id: req.event._id }, { $set: { shareToken } });
+            req.event.shareToken = shareToken;
+        }
+        res.json({ shareToken: req.event.shareToken });
+    }
+    catch (err) { next(err); }
+}
+
+
+async function unshareEvent(req, res, next) {
+    try {
+        if (!canEdit(req.event, req.membership, req.user.id)) {
+            return res.status(403).json({ error: 'You can share only your own events.' });
+        }
+        await Event.updateOne({ _id: req.event._id }, { $unset: { shareToken: 1 } });
+        res.status(204).send();
+    }
+    catch (err) { next(err); }
+}
+
+
+async function emailSharedEvent(req, res, next) {
+    try {
+        if (!canEdit(req.event, req.membership, req.user.id)) {
+            return res.status(403).json({ error: 'You can share only your own events.' });
+        }
+        const { email } = req.body;
+        if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            return res.status(400).json({ error: 'Valid email is required.' });
+        }
+        if (!req.event.shareToken) {
+            const shareToken = crypto.randomBytes(32).toString('hex');
+            await Event.updateOne({ _id: req.event._id }, { $set: { shareToken } });
+            req.event.shareToken = shareToken;
+        }
+        const sender = await User.findById(req.user.id, 'login timezone');
+        const mail = await sendSharedEventLink(req.event, email.trim().toLowerCase(), sender, req.event.shareToken);
+        res.json({ shareToken: req.event.shareToken, emailSent: mail.sent });
+    }
+    catch (err) { next(err); }
+}
+
+
+async function getSharedEvent(req, res, next) {
+    try {
+        const { token } = req.params;
+        if (typeof token !== 'string' || !token.trim()) {
+            return res.status(404).json({ error: 'Shared event not found.' });
+        }
+        const event = await Event.findOne({ shareToken: token }).populate('creator', 'login fullName');
+        if (!event) return res.status(404).json({ error: 'Shared event not found.' });
+        const calendar = await Calendar.findById(event.calendar, 'name color');
+        if (!calendar) return res.status(404).json({ error: 'Shared event not found.' });
+        const [colored] = await addColors([event]);
+        res.json({
+            _id: colored._id,
+            type: colored.type,
+            title: colored.title,
+            description: colored.description,
+            start: colored.start,
+            end: colored.end,
+            allDay: colored.allDay,
+            tag: colored.tag,
+            location: colored.location,
+            priority: colored.priority,
+            done: colored.done,
+            color: colored.color,
+            creator: colored.creator,
+            calendar: { name: calendar.name, color: calendar.color },
+        });
+    }
+    catch (err) { next(err); }
+}
+
+
+async function copySharedEvent(req, res, next) {
+    try {
+        const { token } = req.params;
+        if (typeof token !== 'string' || !token.trim()) {
+            return res.status(404).json({ error: 'Shared event not found.' });
+        }
+        const source = await Event.findOne({ shareToken: token });
+        if (!source) return res.status(404).json({ error: 'Shared event not found.' });
+
+        let calendarId;
+        if (req.body?.calendar !== undefined) {
+            if (!mongoose.isValidObjectId(req.body.calendar)) {
+                return res.status(400).json({ error: 'Invalid calendar id.' });
+            }
+            const membership = await CalendarMember.findOne({ calendar: req.body.calendar, user: req.user.id });
+            if (!membership) return res.status(403).json({ error: 'You are not a member of this calendar.' });
+            calendarId = req.body.calendar;
+        }
+        else {
+            const mainCal = await Calendar.findOne({ owner: req.user.id, isMain: true });
+            if (!mainCal) return res.status(400).json({ error: 'Calendar is required.' });
+            calendarId = mainCal._id;
+        }
+
+        const copyData = {
+            title: source.title,
+            description: source.description,
+            start: source.start,
+            end: source.end,
+            allDay: source.allDay,
+            tag: source.tag,
+            calendar: calendarId,
+            creator: req.user.id,
+        };
+        if (source.type === 'arrangement' && source.location) copyData.location = source.location;
+        if (source.type === 'task') {
+            copyData.priority = source.priority;
+            copyData.done = false;
+        }
+
+        const created = await MODELS[source.type].create(copyData);
+        await created.populate('creator', 'login fullName');
+        const [result] = await addColors([created]);
+        res.status(201).json(result);
+    }
+    catch (err) { next(err); }
+}
+
+
+export {
+    getEvents, createEvent, getEvent, updateEvent, deleteEvent,
+    shareEvent, unshareEvent, emailSharedEvent, getSharedEvent, copySharedEvent,
+};

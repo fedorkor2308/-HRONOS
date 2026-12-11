@@ -61,4 +61,24 @@ async function sendEventInvites(event, emails, inviter, calendarName) {
 }
 
 
-export { createOrRenewInvitation, sendCalendarInvite, sendEventInvites };
+async function sendSharedEventLink(event, email, sender, shareToken) {
+    const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const link = `${baseUrl}/events/shared/${shareToken}`;
+    const when = event.allDay
+        ? formatDate(event.start, sender.timezone, true)
+        : (event.type === 'reminder' || String(event.end) === String(event.start)
+            ? `${formatDate(event.start, sender.timezone)} (${sender.timezone})`
+            : `${formatDate(event.start, sender.timezone)} - ${formatDate(event.end, sender.timezone)} (${sender.timezone})`);
+    return trySendEmail({
+        to: email,
+        subject: `${sender.login} shared an event with you: "${event.title}"`,
+        html: `<p><b>${escapeHtml(sender.login)}</b> shared an event with you in Chronos: <b>${escapeHtml(event.title)}</b>.</p>
+               <p>When: ${escapeHtml(when)}</p>
+               ${event.location ? `<p>Where: ${escapeHtml(event.location)}</p>` : ''}
+               ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
+               <p><a href="${link}">Open shared event</a></p>`,
+    });
+}
+
+
+export { createOrRenewInvitation, sendCalendarInvite, sendEventInvites, sendSharedEventLink };

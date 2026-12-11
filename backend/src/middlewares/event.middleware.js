@@ -6,7 +6,7 @@ import CalendarMember from '../models/calendarMember.model.js';
 // puts req.event and req.membership for the controller
 async function requireEventAccess(req, res, next) {
     try {
-        const event = await Event.findById(req.params.id).populate('creator', 'login fullName');   // returns Task/Arrangement/Reminder doc by its type
+        const event = await Event.findById(req.params.id).select('+shareToken').populate('creator', 'login fullName');   // returns Task/Arrangement/Reminder doc by its type
         if (!event) return res.status(404).json({ error: 'Event not found.' });
         const membership = await CalendarMember.findOne({ calendar: event.calendar, user: req.user.id });
         if (!membership) return res.status(403).json({ error: 'You are not a member of this calendar.' });
