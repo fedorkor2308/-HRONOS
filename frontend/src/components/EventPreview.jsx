@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { getEvent, updateEvent, deleteEvent } from '../api/events';
+import { getEvent, updateEvent, deleteEvent, shareEvent, unshareEvent, emailSharedEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { formatEventTime } from '../utils/dates';
 import Modal from './Modal';
@@ -15,6 +15,11 @@ function EventPreview({ event, onClose, onChanged }) {
   const { user } = useSelector((state) => state.auth);
   const [full, setFull] = useState(event);   // starts with what the calendar already has, then the fresh copy
   const [error, setError] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shareEmail, setShareEmail] = useState('');
+  const [shareNotice, setShareNotice] = useState(null);
 
   useEffect(() => {   // load the latest version + canEdit from the api (holidays are not in the db)
     if (event.type === 'holiday') return;
@@ -36,10 +41,77 @@ function EventPreview({ event, onClose, onChanged }) {
 
   const toggleDone = async () => {
     try {
-      setFull(await updateEvent(full._id, { done: !full.done }));
+      const updated = await updateEvent(full._id, { done: !full.done });
+      setFull((prev) => ({ ...prev, ...updated }));
       onChanged();
     }
     catch (err) { setError(errorText(err)); }
+  };
+
+  const shareUrl = full.shareToken ? `${window.location.origin}/events/shared/${full.shareToken}` : '';
+
+  const onShareClick = async () => {
+    setError('');
+    setShareNotice(null);
+    if (full.shareToken) {
+      setShareOpen((open) => !open);
+      return;
+    }
+    setShareBusy(true);
+    try {
+      const data = await shareEvent(full._id);
+      setFull((prev) => ({ ...prev, shareToken: data.shareToken }));
+      setShareOpen(true);
+    }
+    catch (err) { setError(errorText(err)); }
+    finally { setShareBusy(false); }
+  };
+
+  const onCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+    catch {
+      setShareNotice({ type: 'error', text: 'Could not copy automatically. Copy the link from the field.' });
+    }
+  };
+
+  const onSendEmail = async (e) => {
+    e.preventDefault();
+    const target = shareEmail.trim();
+    if (!target) return;
+    setShareBusy(true);
+    setShareNotice(null);
+    try {
+      const data = await emailSharedEvent(full._id, target);
+      setFull((prev) => ({ ...prev, shareToken: data.shareToken }));
+      setShareEmail('');
+      setShareNotice({
+        type: data.emailSent ? 'ok' : 'error',
+        text: data.emailSent ? `Link sent to ${target}.` : 'Could not send email. Please try again later.',
+      });
+    }
+    catch (err) {
+      setShareNotice({ type: 'error', text: errorText(err) });
+    }
+    finally {
+      setShareBusy(false);
+    }
+  };
+
+  const onUnshare = async () => {
+    setShareBusy(true);
+    setError('');
+    setShareNotice(null);
+    try {
+      await unshareEvent(full._id);
+      setFull((prev) => ({ ...prev, shareToken: null }));
+      setShareOpen(false);
+    }
+    catch (err) { setError(errorText(err)); }
+    finally { setShareBusy(false); }
   };
 
   return (
@@ -74,8 +146,42 @@ function EventPreview({ event, onClose, onChanged }) {
 
         {error && <p className="form-error" role="alert">{error}</p>}
 
+        {full.canEdit && shareOpen && full.shareToken && (
+          <div className="share-box">
+            <div className="share-row">
+              <input type="text" value={shareUrl} readOnly aria-label="Share link" onFocus={(e) => e.target.select()} />
+              <button type="button" className="btn btn-ghost" onClick={onCopyLink}>
+                {copied ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+            <form className="share-row" onSubmit={onSendEmail} noValidate>
+              <input
+                type="email"
+                value={shareEmail}
+                onChange={(e) => setShareEmail(e.target.value)}
+                placeholder="friend@mail.com"
+                aria-label="Send share link by email"
+              />
+              <button type="submit" className="btn" disabled={shareBusy || !shareEmail.trim()}>
+                Send
+              </button>
+            </form>
+            {shareNotice && (
+              <p className={shareNotice.type === 'ok' ? 'form-success' : 'form-error'} role="status">
+                {shareNotice.text}
+              </p>
+            )}
+            <button type="button" className="btn btn-ghost btn-small" onClick={onUnshare} disabled={shareBusy}>
+              Stop sharing
+            </button>
+          </div>
+        )}
+
         {full.canEdit && (
           <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={onShareClick} disabled={shareBusy}>
+              {full.shareToken ? (shareOpen ? 'Hide link' : 'Share link') : 'Share'}
+            </button>
             <button type="button" className="btn btn-danger" onClick={onDelete}>Delete</button>
             <button type="button" className="btn" onClick={() => navigate(`/events/${full._id}/edit`)}>Edit</button>
           </div>

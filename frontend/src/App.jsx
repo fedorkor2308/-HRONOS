@@ -11,6 +11,7 @@ import CalendarPage from './pages/CalendarPage';
 import EventEditor from './pages/EventEditor';
 import CalendarSettings from './pages/CalendarSettings';
 import InvitationPage from './pages/InvitationPage';
+import SharedEventPage from './pages/SharedEventPage';
 import NotFound from './pages/NotFound';
 import './App.css';
 
@@ -36,6 +37,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/verify-email/:token" element={<VerifyEmail />} />
         <Route path="/invitations/:token" element={<InvitationPage />} />
+        <Route path="/events/shared/:token" element={<SharedEventPage />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<CalendarPage />} />

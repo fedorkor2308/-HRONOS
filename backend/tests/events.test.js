@@ -76,6 +76,49 @@ describe('events', () => {
         assert.equal((await call('DELETE', `/events/${mine.body._id}`, owner.token)).status, 204);   // owner deletes anyone's
     });
 
+    it('shares an individual event by link, copies it to another calendar and revokes the link', async () => {
+        const [meeting] = (await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body;
+        assert.equal((await call('POST', `/events/${meeting._id}/share`, member.token)).status, 403);
+        assert.equal((await call('POST', `/events/${meeting._id}/share`, stranger.token)).status, 403);
+
+        const sharedRes = await call('POST', `/events/${meeting._id}/share`, owner.token);
+        assert.equal(sharedRes.status, 200);
+        const { shareToken } = sharedRes.body;
+        assert.ok(shareToken);
+        assert.equal((await call('POST', `/events/${meeting._id}/share`, owner.token)).body.shareToken, shareToken);
+
+        assert.equal((await call('GET', `/events/${meeting._id}`, owner.token)).body.shareToken, shareToken);
+        assert.equal((await call('GET', `/events/${meeting._id}`, member.token)).body.shareToken, undefined);
+
+        assert.equal((await call('POST', `/events/${meeting._id}/share/email`, owner.token, { email: 'bad' })).status, 400);
+        const mailed = await call('POST', `/events/${meeting._id}/share/email`, owner.token, { email: 'guest@test.com' });
+        assert.equal(mailed.status, 200);
+        assert.equal(mailed.body.shareToken, shareToken);
+
+        const pub = await call('GET', `/events/shared/${shareToken}`);
+        assert.equal(pub.status, 200);
+        assert.equal(pub.body.title, 'Team meeting');
+        assert.equal(pub.body.calendar.name, 'Shared');
+        assert.equal(pub.body.shareToken, undefined);
+
+        assert.equal((await call('POST', `/events/shared/${shareToken}/copy`)).status, 401);
+        assert.equal((await call('POST', `/events/shared/${shareToken}/copy`, stranger.token, { calendar: shared._id })).status, 403);
+
+        const copied = await call('POST', `/events/shared/${shareToken}/copy`, stranger.token);
+        assert.equal(copied.status, 201);
+        assert.equal(copied.body.title, 'Team meeting');
+        assert.equal(copied.body.calendar, stranger.mainId);
+
+        assert.equal((await call('DELETE', `/events/${meeting._id}/share`, member.token)).status, 403);
+        assert.equal((await call('DELETE', `/events/${meeting._id}/share`, owner.token)).status, 204);
+        assert.equal((await call('GET', `/events/shared/${shareToken}`)).status, 404);
+        assert.equal((await call('POST', `/events/shared/${shareToken}/copy`, stranger.token)).status, 404);
+
+        const second = await create(owner, { type: 'reminder', calendar: owner.mainId, title: 'Second', start: '2026-12-11T15:00:00Z' });
+        await call('POST', `/events/${second.body._id}/share`, owner.token);
+        assert.equal((await call('DELETE', `/events/${second.body._id}/share`, owner.token)).status, 204);
+    });
+
     it('deleting a calendar deletes its events', async () => {
         const [meeting] = (await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body;
         await call('DELETE', `/calendars/${shared._id}`, owner.token);
