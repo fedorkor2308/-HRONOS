@@ -120,6 +120,12 @@ async function createEvent(req, res, next) {
         if (!membership) return res.status(403).json({ error: 'You are not a member of this calendar.' });
 
         const data = pick(req.body, [...BASE_FIELDS, ...TYPE_FIELDS[type]]);
+        if (data.notifyBefore === undefined && !data.remindAt) {
+            const creator = await User.findById(req.user.id, 'emailNotifications defaultNotifyBefore');
+            if (creator?.emailNotifications !== false && creator?.defaultNotifyBefore !== null && creator?.defaultNotifyBefore !== undefined) {
+                data.notifyBefore = creator.defaultNotifyBefore;
+            }
+        }
         const event = await MODELS[type].create({ ...data, calendar, creator: req.user.id });   // e.g. Task.create -> saved with type: 'task'
         await event.populate('creator', 'login fullName');
         const [result] = await addColors([event]);

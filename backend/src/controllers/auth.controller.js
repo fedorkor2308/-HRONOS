@@ -172,4 +172,26 @@ async function me(req, res, next) {
 }
 
 
-export { register, verifyEmail, resendVerification, login, logout, me };
+async function updateNotifications(req, res, next) {
+    try {
+        const { emailNotifications, defaultNotifyBefore } = req.body;
+        if (emailNotifications !== undefined && typeof emailNotifications !== 'boolean') {
+            return res.status(400).json({ error: 'emailNotifications must be true or false.' });
+        }
+        if (defaultNotifyBefore !== undefined && defaultNotifyBefore !== null) {
+            if (typeof defaultNotifyBefore !== 'number' || !Number.isFinite(defaultNotifyBefore)) {
+                return res.status(400).json({ error: 'defaultNotifyBefore must be a number or null.' });
+            }
+        }
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ error: 'User not found.' });
+        if (emailNotifications !== undefined) user.emailNotifications = emailNotifications;
+        if (defaultNotifyBefore !== undefined) user.defaultNotifyBefore = defaultNotifyBefore;
+        await user.save();
+        res.json({ user });
+    }
+    catch (err) { next(err); }
+}
+
+
+export { register, verifyEmail, resendVerification, login, logout, me, updateNotifications };
