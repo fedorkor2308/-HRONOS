@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import CalendarMember from '../src/models/calendarMember.model.js';
+import EventMessage from '../src/models/eventMessage.model.js';
 import { startApp, stopApp, call, newUser } from './helpers.js';
 
 
@@ -117,6 +118,84 @@ describe('events', () => {
         const second = await create(owner, { type: 'reminder', calendar: owner.mainId, title: 'Second', start: '2026-12-11T15:00:00Z' });
         await call('POST', `/events/${second.body._id}/share`, owner.token);
         assert.equal((await call('DELETE', `/events/${second.body._id}/share`, owner.token)).status, 204);
+    });
+
+    it('supports chat inside a shared event and via share link, and cleans up messages on delete', async () => {
+        const [meeting] = (await call('GET', `/events?${WEEK}&calendars=${shared._id}`, owner.token)).body;
+        assert.equal((await call('GET', `/events/${meeting._id}`, owner.token)).body.isShared, true);
+
+        const priv = await create(owner, { type: 'task', calendar: owner.mainId, title: 'Private', start: '2026-12-12T15:00:00Z' });
+        assert.equal((await call('GET', `/events/${priv.body._id}`, owner.token)).body.isShared, false);
+
+        assert.equal((await call('GET', `/events/${meeting._id}/messages`, stranger.token)).status, 403);
+        assert.equal((await call('POST', `/events/${meeting._id}/messages`, owner.token, { text: '   ' })).status, 400);
+
+        const m1 = await call('POST', `/events/${meeting._id}/messages`, owner.token, { text: 'See you at 10!' });
+        assert.equal(m1.status, 201);
+        assert.equal(m1.body.sender.login, 'owner');
+        assert.equal(m1.body.canDelete, true);
+
+        const m2 = await call('POST', `/events/${meeting._id}/messages`, member.token, { text: 'On my way' });
+        assert.equal(m2.status, 201);
+
+        const list = await call('GET', `/events/${meeting._id}/messages`, member.token);
+        assert.equal(list.status, 200);
+        assert.deepEqual(list.body.map(m => m.text), ['See you at 10!', 'On my way']);
+        assert.equal(list.body[0].canDelete, false);
+        assert.equal(list.body[1].canDelete, true);
+
+        assert.equal((await call('DELETE', `/events/${meeting._id}/messages/${m1.body._id}`, member.token)).status, 403);
+        assert.equal((await call('DELETE', `/events/${meeting._id}/messages/${m2.body._id}`, owner.token)).status, 204);
+
+        const { shareToken } = (await call('POST', `/events/${meeting._id}/share`, owner.token)).body;
+        assert.equal((await call('GET', `/events/shared/${shareToken}/messages`)).status, 401);
+        assert.equal((await call('GET', '/events/shared/bad-token/messages', stranger.token)).status, 404);
+
+        const m3 = await call('POST', `/events/shared/${shareToken}/messages`, stranger.token, { text: 'Hello from link!' });
+        assert.equal(m3.status, 201);
+        const sharedList = await call('GET', `/events/shared/${shareToken}/messages`, stranger.token);
+        assert.deepEqual(sharedList.body.map(m => m.text), ['See you at 10!', 'Hello from link!']);
+        assert.equal((await call('DELETE', `/events/shared/${shareToken}/messages/${m3.body._id}`, stranger.token)).status, 204);
+
+        await call('POST', `/events/${priv.body._id}/messages`, owner.token, { text: 'Note' });
+        await call('DELETE', `/events/${priv.body._id}`, owner.token);
+        assert.equal(await EventMessage.countDocuments({ event: priv.body._id }), 0);
+    });
+
+    it('creates share link automatically for invited arrangements and shares chat across copied events', async () => {
+        const invited = await create(owner, {
+            type: 'arrangement',
+            calendar: owner.mainId,
+            title: 'Lunch together',
+            start: '2026-12-12T12:00:00Z',
+            invitees: [stranger.email],
+        });
+        assert.equal(invited.status, 201);
+
+        const ownerView = await call('GET', `/events/${invited.body._id}`, owner.token);
+        assert.equal(ownerView.body.isShared, true);
+        assert.ok(ownerView.body.shareToken);
+
+        const copy = await call('POST', `/events/shared/${ownerView.body.shareToken}/copy`, stranger.token);
+        assert.equal(copy.status, 201);
+        assert.equal(copy.body.sourceEvent, invited.body._id);
+
+        const strangerView = await call('GET', `/events/${copy.body._id}`, stranger.token);
+        assert.equal(strangerView.body.isShared, true);
+
+        const fromOwner = await call('POST', `/events/${invited.body._id}/messages`, owner.token, { text: 'Bring coffee' });
+        assert.equal(fromOwner.status, 201);
+
+        const fromStranger = await call('POST', `/events/${copy.body._id}/messages`, stranger.token, { text: 'Sure!' });
+        assert.equal(fromStranger.status, 201);
+
+        const ownerMsgs = await call('GET', `/events/${invited.body._id}/messages`, owner.token);
+        const strangerMsgs = await call('GET', `/events/${copy.body._id}/messages`, stranger.token);
+        assert.deepEqual(ownerMsgs.body.map(m => m.text), ['Bring coffee', 'Sure!']);
+        assert.deepEqual(strangerMsgs.body.map(m => m.text), ['Bring coffee', 'Sure!']);
+
+        assert.equal((await call('DELETE', `/events/${copy.body._id}/messages/${fromOwner.body._id}`, stranger.token)).status, 403);
+        assert.equal((await call('DELETE', `/events/${copy.body._id}/messages/${fromStranger.body._id}`, stranger.token)).status, 204);
     });
 
     it('deleting a calendar deletes its events', async () => {
