@@ -5,6 +5,7 @@ import { getEvent, updateEvent, deleteEvent, shareEvent, unshareEvent, emailShar
 import { errorText } from '../api/client';
 import { formatEventTime } from '../utils/dates';
 import Modal from './Modal';
+import EventChat from './EventChat';
 
 
 const TYPE_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task', holiday: 'Public holiday' };
@@ -107,7 +108,8 @@ function EventPreview({ event, onClose, onChanged }) {
     setShareNotice(null);
     try {
       await unshareEvent(full._id);
-      setFull((prev) => ({ ...prev, shareToken: null }));
+      const refreshed = await getEvent(full._id);
+      setFull(refreshed);
       setShareOpen(false);
     }
     catch (err) { setError(errorText(err)); }
@@ -176,6 +178,10 @@ function EventPreview({ event, onClose, onChanged }) {
               Stop sharing
             </button>
           </div>
+        )}
+
+        {full.type !== 'holiday' && (full.isShared || full.shareToken) && (
+          <EventChat eventId={full._id} />
         )}
 
         {full.canEdit && (
