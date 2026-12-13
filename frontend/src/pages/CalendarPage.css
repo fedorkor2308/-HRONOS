@@ -327,6 +327,293 @@
   border-top: 1px solid var(--border);
 }
 
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented button {
+  padding: 7px 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.segmented button.active {
+  background: var(--btn-bg);
+  color: #fff;
+}
+
+.btn-compact {
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+.agenda {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.agenda-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.agenda-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.agenda-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.agenda-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-top: 8px;
+}
+
+.agenda-empty {
+  text-align: center;
+  padding: 40px 16px;
+}
+
+.agenda-day {
+  margin-bottom: 16px;
+}
+
+.agenda-day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  font-size: 0.95rem;
+  border-radius: 6px;
+  background: var(--hover);
+}
+
+.agenda-day-head.is-today {
+  color: var(--primary);
+}
+
+.today-pill {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: #fff;
+}
+
+.agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agenda-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.agenda-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.agenda-row:hover {
+  background: var(--hover);
+}
+
+.agenda-time {
+  width: 118px;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.agenda-item-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.agenda-item.is-done .agenda-item-title,
+.task-row.is-done .task-title {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.agenda-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.agenda-loc {
+  font-size: 0.85rem;
+}
+
+.tasks-page {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tasks-head h1 {
+  margin: 0;
+}
+
+.tasks-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tasks-quick input[type="text"] {
+  flex: 1 1 200px;
+}
+
+.tasks-quick input,
+.tasks-quick select,
+.tasks-filters input[type="text"],
+.tasks-filters select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.tasks-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tasks-filters input[type="text"] {
+  width: 130px;
+}
+
+.tasks-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.task-row:last-child {
+  border-bottom: none;
+}
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.task-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.task-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.task-sub {
+  margin-top: 3px;
+  font-size: 0.85rem;
+}
+
+.task-due-overdue {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.priority-badge,
+.overdue-badge {
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.priority-high {
+  background: var(--error-bg);
+  color: var(--danger);
+}
+
+.priority-medium {
+  background: var(--badge-reminder);
+}
+
+.priority-low {
+  background: var(--badge-task);
+}
+
+.overdue-badge {
+  background: var(--error-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+
 /* ---------- event editor page ---------- */
 
 .editor {
@@ -438,5 +725,13 @@
 
   .fc .fc-toolbar-title {
     font-size: 1rem;
+  }
+
+  .agenda-row {
+    flex-wrap: wrap;
+  }
+
+  .agenda-time {
+    width: auto;
   }
 }

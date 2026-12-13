@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../store/authSlice';
 import { getInitialTheme, applyTheme } from '../utils/theme';
@@ -24,7 +24,15 @@ function Header() {
 
   return (
     <header className="header">
-      <Link to="/" className="header-logo">Chronos</Link>
+      <div className="header-left">
+        <Link to="/" className="header-logo">Chronos</Link>
+        {token && (
+          <nav className="header-links" aria-label="Main views">
+            <NavLink to="/" end className={({ isActive }) => `header-link${isActive ? ' active' : ''}`}>Calendar</NavLink>
+            <NavLink to="/tasks" className={({ isActive }) => `header-link${isActive ? ' active' : ''}`}>My tasks</NavLink>
+          </nav>
+        )}
+      </div>
       <nav className="header-nav">
         <button
           type="button"

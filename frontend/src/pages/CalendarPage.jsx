@@ -15,10 +15,12 @@ import CalendarSidebar from '../components/CalendarSidebar';
 import QuickCreate from '../components/QuickCreate';
 import EventPreview from '../components/EventPreview';
 import SearchBar from '../components/SearchBar';
+import AgendaView from '../components/AgendaView';
 import './CalendarPage.css';
 
 
 const ALL_TYPES = ['arrangement', 'reminder', 'task'];
+const FC_VIEWS = ['multiMonthYear', 'dayGridMonth', 'timeGridWeek', 'timeGridDay'];
 
 
 // backend event -> the object fullcalendar understands
@@ -73,6 +75,11 @@ function CalendarPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(location.state?.notice || '');   // message from the editor page
   const isSmall = window.innerWidth < 700;   // phones start in day view
+  const [mode, setMode] = useState(() => (readSaved('calendar.mode', 'calendar') === 'agenda' ? 'agenda' : 'calendar'));
+  const [agendaRefresh, setAgendaRefresh] = useState(0);
+  const [agendaFocusDate, setAgendaFocusDate] = useState(location.state?.date || null);
+  const savedFcView = readSaved('calendar.view', isSmall ? 'timeGridDay' : 'timeGridWeek');
+  const initialFcView = FC_VIEWS.includes(savedFcView) ? savedFcView : (isSmall ? 'timeGridDay' : 'timeGridWeek');
 
   useEffect(() => {
     dispatch(fetchCalendars());
@@ -85,6 +92,7 @@ function CalendarPage() {
 
   useEffect(() => { save('filter.types', types); }, [types]);
   useEffect(() => { save('filter.holidays', showHolidays); }, [showHolidays]);
+  useEffect(() => { save('calendar.mode', mode); }, [mode]);
 
   useEffect(() => {   // debounce: wait 400 ms after the last key, so we don't load events on every letter
     const timer = setTimeout(() => setTag(tagInput.trim()), 400);
@@ -119,7 +127,10 @@ function CalendarPage() {
     }
   }, [types, tag, showHolidays, calendars, user, roleByCalendar]);
 
-  const refetch = () => calendarRef.current?.getApi().refetchEvents();
+  const refetch = () => {
+    calendarRef.current?.getApi().refetchEvents();
+    setAgendaRefresh((n) => n + 1);
+  };
 
   // click or drag over an empty area -> quick create (no page change, as the spec asks)
   const onSelect = (info) => {
@@ -161,7 +172,9 @@ function CalendarPage() {
   };
 
   const goToEvent = (event) => {   // from search results: jump to the date and open the preview
-    calendarRef.current?.getApi().gotoDate(event.allDay ? allDayDate(event.start) : event.start);
+    const targetDate = event.allDay ? allDayDate(event.start) : event.start;
+    if (mode === 'agenda') setAgendaFocusDate(targetDate);
+    else calendarRef.current?.getApi().gotoDate(targetDate);
     setPreview(event);
   };
 
@@ -169,6 +182,10 @@ function CalendarPage() {
     <div className="calendar-page">
       <div className="calendar-top">
         <SearchBar onPick={goToEvent} />
+        <div className="segmented" role="group" aria-label="Display mode">
+          <button type="button" className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>Calendar</button>
+          <button type="button" className={mode === 'agenda' ? 'active' : ''} onClick={() => setMode('agenda')}>Agenda</button>
+        </div>
         <button type="button" className="btn" onClick={() => navigate('/events/new')}>+ New event</button>
       </div>
 
@@ -190,36 +207,56 @@ function CalendarPage() {
         />
 
         <div className="calendar-main">
-          <FullCalendar
-            ref={calendarRef}
-            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin]}
-            locale={enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
-            initialView={isSmall ? 'timeGridDay' : 'timeGridWeek'}
-            initialDate={location.state?.date}
-            headerToolbar={isSmall
-              ? { left: 'prev,next', center: 'title', right: 'today' }
-              : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,timeGridDay' }}
-            footerToolbar={isSmall ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,multiMonthYear' } : undefined}
-            buttonText={{ today: 'Today', year: 'Year', month: 'Month', week: 'Week', day: 'Day' }}
-            height="100%"
-            firstDay={1}
-            weekNumbers
-            weekNumberCalculation="ISO"
-            weekText="W"
-            nowIndicator
-            scrollTime="08:00:00"
-            slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-            eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-            dayMaxEvents
-            views={{ multiMonthYear: { dayMaxEvents: 1, multiMonthMinWidth: 260 } }}
-            selectable
-            selectMirror
-            select={onSelect}
-            events={loadEvents}
-            eventClick={onEventClick}
-            eventDrop={onEventChange}
-            eventResize={onEventChange}
-          />
+          {mode === 'agenda' ? (
+            <AgendaView
+              calendars={calendars}
+              showHolidays={showHolidays}
+              types={types}
+              allTypesCount={ALL_TYPES.length}
+              tag={tag}
+              userId={user?._id}
+              roleByCalendar={roleByCalendar}
+              refreshKey={agendaRefresh}
+              focusDate={agendaFocusDate}
+              onSelectEvent={setPreview}
+              onChanged={refetch}
+              onError={setError}
+            />
+          ) : (
+            <FullCalendar
+              ref={calendarRef}
+              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin]}
+              locale={enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
+              initialView={initialFcView}
+              initialDate={location.state?.date}
+              headerToolbar={isSmall
+                ? { left: 'prev,next', center: 'title', right: 'today' }
+                : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,timeGridDay' }}
+              footerToolbar={isSmall ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,multiMonthYear' } : undefined}
+              buttonText={{ today: 'Today', year: 'Year', month: 'Month', week: 'Week', day: 'Day' }}
+              height="100%"
+              firstDay={1}
+              weekNumbers
+              weekNumberCalculation="ISO"
+              weekText="W"
+              nowIndicator
+              navLinks
+              navLinkDayClick="timeGridDay"
+              datesSet={(info) => save('calendar.view', info.view.type)}
+              scrollTime="08:00:00"
+              slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+              eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+              dayMaxEvents
+              views={{ multiMonthYear: { dayMaxEvents: 1, multiMonthMinWidth: 260 } }}
+              selectable
+              selectMirror
+              select={onSelect}
+              events={loadEvents}
+              eventClick={onEventClick}
+              eventDrop={onEventChange}
+              eventResize={onEventChange}
+            />
+          )}
         </div>
       </div>
 
