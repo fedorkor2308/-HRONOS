@@ -139,6 +139,7 @@ function EventPreview({ event, onClose, onChanged }) {
           <p>
             <b>Email reminder:</b> {formatEventTime({ start: full.notifyAt })}
             {full.notifiedAt && <span className="muted"> (sent)</span>}
+            {!full.notifiedAt && user?.emailNotifications === false && <span className="muted"> (paused in settings)</span>}
           </p>
         )}
         {full.description && <p className="preview-desc">{full.description}</p>}
