@@ -32,6 +32,7 @@ const eventSchema = new mongoose.Schema({
         type: String,
         trim: true,
         lowercase: true,
+        set: (v) => (typeof v === 'string' ? v.trim().replace(/^#+/, '').trim() : v),
         maxlength: [30, 'Tag must be at most 30 characters.'],
     },
     calendar: {
