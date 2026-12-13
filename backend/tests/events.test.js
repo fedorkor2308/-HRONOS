@@ -131,4 +131,31 @@ describe('events', () => {
         const december = await call('GET', '/events?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z', owner.token);
         assert.equal(december.status, 200);   // the api is unreachable in tests -> no holidays, no error
     });
+
+    it('lists and filters tasks in /events/tasks without a date range', async () => {
+        const t1 = await create(owner, { type: 'task', calendar: owner.mainId, title: 'High task', start: '2026-12-10T10:00:00Z', priority: 'high', tag: 'work' });
+        const t2 = await create(owner, { type: 'task', calendar: owner.mainId, title: 'Done task', start: '2026-12-09T10:00:00Z', priority: 'low', done: true });
+        assert.equal(t1.status, 201);
+        assert.equal(t2.status, 201);
+
+        const all = await call('GET', '/events/tasks', owner.token);
+        assert.equal(all.status, 200);
+        assert.ok(all.body.every(t => t.type === 'task'));
+        assert.equal(all.body.at(-1).title, 'Done task');
+        assert.equal(all.body[0].canEdit, true);
+        assert.ok(all.body[0].calendarName);
+
+        const todo = await call('GET', '/events/tasks?status=todo', owner.token);
+        assert.ok(todo.body.every(t => t.done === false));
+
+        const done = await call('GET', '/events/tasks?status=done', owner.token);
+        assert.deepEqual(done.body.map(t => t.title), ['Done task']);
+
+        const highWork = await call('GET', '/events/tasks?priority=high&tag=work&mine=true', owner.token);
+        assert.deepEqual(highWork.body.map(t => t.title), ['High task']);
+
+        assert.equal((await call('GET', '/events/tasks?status=bad', owner.token)).status, 400);
+        assert.equal((await call('GET', '/events/tasks?priority=urgent', owner.token)).status, 400);
+        assert.equal((await call('GET', `/events/tasks?calendar=${stranger.mainId}`, owner.token)).status, 403);
+    });
 });
