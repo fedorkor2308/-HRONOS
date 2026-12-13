@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Event, { TYPES, MODELS } from '../models/event.model.js';
+import EventMessage from '../models/eventMessage.model.js';
 import CalendarMember from '../models/calendarMember.model.js';
 import User from '../models/user.model.js';
 import Calendar from '../models/calendar.model.js';
@@ -103,11 +104,16 @@ async function notifyNewInvitees(event, oldInvitees, userId) {
     if (event.type !== 'arrangement') return null;
     const added = [...new Set(event.invitees)].filter(email => !oldInvitees.includes(email));
     if (!added.length) return null;
+    if (!event.shareToken) {
+        const shareToken = crypto.randomBytes(32).toString('hex');
+        await Event.updateOne({ _id: event._id }, { $set: { shareToken } });
+        event.shareToken = shareToken;
+    }
     const [inviter, calendar] = await Promise.all([
         User.findById(userId, 'login timezone'),
         Calendar.findById(event.calendar, 'name'),
     ]);
-    return sendEventInvites(event, added, inviter, calendar.name);
+    return sendEventInvites(event, added, inviter, calendar.name, event.shareToken);
 }
 
 
@@ -140,8 +146,17 @@ async function getEvent(req, res, next) {   // req.event and req.membership come
     try {
         const editable = canEdit(req.event, req.membership, req.user.id);
         const [result] = await addColors([req.event]);
+        const [memberCount, hasCopies] = await Promise.all([
+            CalendarMember.countDocuments({ calendar: req.event.calendar }),
+            Event.exists({ sourceEvent: req.event._id }),
+        ]);
+        const isShared = memberCount > 1
+            || Boolean(req.event.shareToken)
+            || Boolean(req.event.invitees?.length)
+            || Boolean(req.event.sourceEvent)
+            || Boolean(hasCopies);
         if (!editable) delete result.shareToken;
-        res.json({ ...result, canEdit: editable });
+        res.json({ ...result, canEdit: editable, isShared });
     }
     catch (err) { next(err); }
 }
@@ -173,6 +188,7 @@ async function deleteEvent(req, res, next) {
         if (!canEdit(req.event, req.membership, req.user.id)) {
             return res.status(403).json({ error: 'You can delete only your own events.' });
         }
+        await EventMessage.deleteMany({ event: req.event._id });
         await req.event.deleteOne();
         res.status(204).send();
     }
@@ -295,6 +311,7 @@ async function copySharedEvent(req, res, next) {
             tag: source.tag,
             calendar: calendarId,
             creator: req.user.id,
+            sourceEvent: source.sourceEvent || source._id,
         };
         if (source.type === 'arrangement' && source.location) copyData.location = source.location;
         if (source.type === 'task') {

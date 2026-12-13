@@ -56,6 +56,10 @@ const eventSchema = new mongoose.Schema({
         type: String,
         select: false,
     },
+    sourceEvent: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Event',
+    },
 }, {
     timestamps: true,
     versionKey: false,
@@ -66,6 +70,7 @@ const eventSchema = new mongoose.Schema({
 eventSchema.index({ calendar: 1, start: 1 });   // the main query: events of these calendars in this date range
 eventSchema.index({ notifiedAt: 1, notifyAt: 1 });   // the notification job: "not sent yet and due"
 eventSchema.index({ shareToken: 1 }, { unique: true, sparse: true });
+eventSchema.index({ sourceEvent: 1 }, { sparse: true });
 
 
 // runs before validation on every save(): fills end and checks the dates

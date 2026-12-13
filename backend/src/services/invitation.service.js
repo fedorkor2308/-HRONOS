@@ -44,7 +44,9 @@ function formatDate(date, timezone, allDay) {
 
 
 // arrangement invitees get an email with the details (no account needed)
-async function sendEventInvites(event, emails, inviter, calendarName) {
+async function sendEventInvites(event, emails, inviter, calendarName, shareToken) {
+    const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const link = shareToken ? `${baseUrl}/events/shared/${shareToken}` : '';
     const when = event.allDay
         ? formatDate(event.start, inviter.timezone, true)
         : `${formatDate(event.start, inviter.timezone)} - ${formatDate(event.end, inviter.timezone)} (${inviter.timezone})`;
@@ -55,7 +57,8 @@ async function sendEventInvites(event, emails, inviter, calendarName) {
                <p>When: ${escapeHtml(when)}</p>
                ${event.location ? `<p>Where: ${escapeHtml(event.location)}</p>` : ''}
                ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
-               <p>Calendar: ${escapeHtml(calendarName)}</p>`,
+               <p>Calendar: ${escapeHtml(calendarName)}</p>
+               ${link ? `<p><a href="${link}">Open event and add to your calendar</a></p>` : ''}`,
     })));
     return emails.map((email, i) => ({ email, ...results[i] }));
 }
