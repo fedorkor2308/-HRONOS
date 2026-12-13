@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.middleware.js';
 import { requireEventAccess } from '../middlewares/event.middleware.js';
 import {
-    getEvents, createEvent, getEvent, updateEvent, deleteEvent,
+    getEvents, getMyTasks, createEvent, getEvent, updateEvent, deleteEvent,
     shareEvent, unshareEvent, emailSharedEvent, getSharedEvent, copySharedEvent,
 } from '../controllers/event.controller.js';
 
@@ -20,6 +20,9 @@ router.post('/shared/:token/copy', copySharedEvent);
 
 
 router.get('/', getEvents);
+
+
+router.get('/tasks', getMyTasks);
 
 
 router.post('/', createEvent);

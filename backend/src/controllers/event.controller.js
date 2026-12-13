@@ -17,6 +17,7 @@ const TYPE_FIELDS = {   // extra fields each type accepts, anything else in the 
 };
 const MAX_RANGE_DAYS = 400;   // year view needs ~366, more is probably a mistake or abuse
 const SEARCH_LIMIT = 50;
+const TASK_PRIORITIES = ['low', 'medium', 'high'];
 
 
 function pick(body, fields) {
@@ -304,7 +305,66 @@ async function copySharedEvent(req, res, next) {
 }
 
 
+async function getMyTasks(req, res, next) {
+    try {
+        const { status, priority, calendar, tag, mine } = req.query;
+        const memberships = await CalendarMember.find({ user: req.user.id });
+        const membershipByCal = new Map(memberships.map(m => [String(m.calendar), m]));
+
+        let allowedIds = memberships.map(m => m.calendar);
+        if (calendar !== undefined && calendar !== '') {
+            if (!mongoose.isValidObjectId(calendar)) {
+                return res.status(400).json({ error: 'Invalid calendar id.' });
+            }
+            if (!membershipByCal.has(String(calendar))) {
+                return res.status(403).json({ error: 'You are not a member of this calendar.' });
+            }
+            allowedIds = [calendar];
+        }
+
+        const filter = { type: 'task', calendar: { $in: allowedIds } };
+        if (status === 'todo') filter.done = false;
+        else if (status === 'done') filter.done = true;
+        else if (status !== undefined && status !== '' && status !== 'all') {
+            return res.status(400).json({ error: 'status must be all, todo or done.' });
+        }
+
+        if (priority !== undefined && priority !== '') {
+            if (!TASK_PRIORITIES.includes(priority)) {
+                return res.status(400).json({ error: `priority must be one of: ${TASK_PRIORITIES.join(', ')}.` });
+            }
+            filter.priority = priority;
+        }
+
+        if (typeof tag === 'string' && tag.trim()) {
+            filter.tag = tag.trim().toLowerCase();
+        }
+        if (mine === 'true') {
+            filter.creator = req.user.id;
+        }
+
+        const tasks = await Event.find(filter)
+            .populate('creator', 'login fullName')
+            .populate('calendar', 'name color')
+            .sort({ done: 1, start: 1 });
+        const colored = await addColors(tasks);
+        const result = colored.map((t, i) => {
+            const calId = String(tasks[i].calendar._id || tasks[i].calendar);
+            const membership = membershipByCal.get(calId);
+            return {
+                ...t,
+                calendar: calId,
+                calendarName: tasks[i].calendar?.name || '',
+                canEdit: canEdit(tasks[i], membership, req.user.id),
+            };
+        });
+        res.json(result);
+    }
+    catch (err) { next(err); }
+}
+
+
 export {
-    getEvents, createEvent, getEvent, updateEvent, deleteEvent,
+    getEvents, getMyTasks, createEvent, getEvent, updateEvent, deleteEvent,
     shareEvent, unshareEvent, emailSharedEvent, getSharedEvent, copySharedEvent,
 };
