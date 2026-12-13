@@ -96,7 +96,7 @@ function groupByDay(events, from, to) {
 
 function AgendaView({
   calendars, showHolidays, types, allTypesCount, tag, userId, roleByCalendar,
-  refreshKey, focusDate, onSelectEvent, onChanged, onError,
+  refreshKey, focusDate, onSelectEvent, onPickTag, onChanged, onError,
 }) {
   const navigate = useNavigate();
   const [range, setRange] = useState(readRange);
@@ -231,7 +231,20 @@ function AgendaView({
                       <span className="agenda-item-title">{ev.title}</span>
                       <span className="agenda-meta">
                         <span className={`type-badge type-${ev.type}`}>{TYPE_NAMES[ev.type] || ev.type}</span>
-                        {ev.tag && <span className="tag">#{ev.tag}</span>}
+                        {ev.tag && (
+                          onPickTag ? (
+                            <button
+                              type="button"
+                              className="tag tag-btn"
+                              onClick={(e) => { e.stopPropagation(); onPickTag(ev.tag); }}
+                              title={`Filter by #${ev.tag}`}
+                            >
+                              #{ev.tag}
+                            </button>
+                          ) : (
+                            <span className="tag">#{ev.tag}</span>
+                          )
+                        )}
                         {ev.location && <span className="muted agenda-loc">· {ev.location}</span>}
                       </span>
                     </div>

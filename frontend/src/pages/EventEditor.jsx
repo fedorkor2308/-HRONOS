@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { createEvent, getEvent, updateEvent, deleteEvent } from '../api/events';
+import { createEvent, getEvent, getEventTags, updateEvent, deleteEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, toLocalInput, fromLocalInput } from '../utils/dates';
+import { normalizeTag, mergeTags } from '../utils/tags';
 
 
 function defaultNotifyFor(type, user) {
@@ -34,7 +35,7 @@ function emptyForm(params, calendarId, user) {
     start: start ? (allDay ? allDayDate(start) : toLocalInput(start)) : toLocalInput(now),
     end: end ? (allDay ? addDays(allDayDate(end), -1) : toLocalInput(end)) : '',
     description: '',
-    tag: '',
+    tag: normalizeTag(params.get('tag') || ''),
     location: '',
     invitees: '',
     remindAt: '',
@@ -81,7 +82,7 @@ function toBody(form, isNew) {   // form strings -> what the backend expects
   const body = {
     title: form.title.trim(),
     description: form.description.trim(),
-    tag: form.tag.trim(),
+    tag: normalizeTag(form.tag),
     allDay: form.allDay,
     notifyBefore: form.notifyBefore === '' ? null : Number(form.notifyBefore),   // null = no email reminder
   };
@@ -132,6 +133,11 @@ function EventEditor() {
   const [canEdit, setCanEdit] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [userTags, setUserTags] = useState([]);
+
+  useEffect(() => {
+    getEventTags().then(setUserTags).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!items.length) dispatch(fetchCalendars());   // page opened directly by url
@@ -306,8 +312,23 @@ function EventEditor() {
 
         <label className="field">
           <span>Tag (e.g. work, home)</span>
-          <input name="tag" value={form.tag} onChange={onChange} maxLength={30} />
+          <input name="tag" value={form.tag} onChange={onChange} maxLength={30} placeholder="work, home, study..." />
         </label>
+        <div className="tag-chips" role="group" aria-label="Suggested tags">
+          {mergeTags(userTags).map((t) => {
+            const active = normalizeTag(form.tag) === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                className={`tag-chip${active ? ' active' : ''}`}
+                onClick={() => set('tag', active ? '' : t)}
+              >
+                #{t}
+              </button>
+            );
+          })}
+        </div>
 
         {error && <p className="form-error" role="alert">{error}</p>}
 

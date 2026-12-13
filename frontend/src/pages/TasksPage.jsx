@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { getMyTasks, createEvent, updateEvent } from '../api/events';
+import { getMyTasks, getEventTags, createEvent, updateEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, formatEventTime } from '../utils/dates';
+import { normalizeTag } from '../utils/tags';
 import EventPreview from '../components/EventPreview';
 import './CalendarPage.css';
 
@@ -39,6 +40,7 @@ function TasksPage() {
   const [calendarFilter, setCalendarFilter] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tag, setTag] = useState('');
+  const [availableTags, setAvailableTags] = useState([]);
   const [mine, setMine] = useState(false);
 
   const [tasks, setTasks] = useState([]);
@@ -50,6 +52,7 @@ function TasksPage() {
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState(() => dayjs().format('YYYY-MM-DD'));
   const [newPriority, setNewPriority] = useState('medium');
+  const [newTag, setNewTag] = useState('');
   const [newCalendar, setNewCalendar] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -64,9 +67,13 @@ function TasksPage() {
   }, [calendars, newCalendar]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setTag(tagInput.trim()), 300);
+    const timer = setTimeout(() => setTag(normalizeTag(tagInput)), 300);
     return () => clearTimeout(timer);
   }, [tagInput]);
+
+  useEffect(() => {
+    getEventTags().then(setAvailableTags).catch(() => {});
+  }, [refreshKey]);
 
   useEffect(() => {
     const params = { status };
@@ -109,11 +116,14 @@ function TasksPage() {
         end: allDayIso(addDays(newDate, 1)),
         priority: newPriority,
       };
+      const cleanTag = normalizeTag(newTag);
+      if (cleanTag) body.tag = cleanTag;
       if (user?.emailNotifications !== false && user?.defaultNotifyBefore !== null && user?.defaultNotifyBefore !== undefined) {
         body.notifyBefore = user.defaultNotifyBefore;
       }
       await createEvent(body);
       setNewTitle('');
+      setNewTag('');
       reload();
     }
     catch (err) {
@@ -166,6 +176,15 @@ function TasksPage() {
           <select value={newCalendar} onChange={(e) => setNewCalendar(e.target.value)} aria-label="Calendar">
             {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select>
+          <input
+            type="text"
+            className="tasks-quick-tag"
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value)}
+            placeholder="Tag"
+            maxLength={30}
+            aria-label="New task tag"
+          />
           <button type="submit" className="btn" disabled={creating || !newTitle.trim()}>
             {creating ? 'Adding...' : 'Add'}
           </button>
@@ -213,6 +232,32 @@ function TasksPage() {
         </label>
       </div>
 
+      {availableTags.length > 0 && (
+        <div className="tag-chips tasks-tag-chips" role="group" aria-label="Filter tasks by tag">
+          <button
+            type="button"
+            className={`tag-chip${!tag ? ' active' : ''}`}
+            onClick={() => { setTagInput(''); setTag(''); }}
+          >
+            All tags
+          </button>
+          {availableTags.map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={`tag-chip${tag === t ? ' active' : ''}`}
+              onClick={() => {
+                const next = tag === t ? '' : t;
+                setTagInput(next);
+                setTag(next);
+              }}
+            >
+              #{t}
+            </button>
+          ))}
+        </div>
+      )}
+
       {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="tasks-card">
@@ -244,7 +289,16 @@ function TasksPage() {
                       <span className="task-title">{task.title}</span>
                       <span className={`priority-badge priority-${task.priority}`}>{task.priority}</span>
                       {overdue && <span className="overdue-badge">Overdue</span>}
-                      {task.tag && <span className="tag">#{task.tag}</span>}
+                      {task.tag && (
+                        <button
+                          type="button"
+                          className="tag tag-btn"
+                          onClick={(e) => { e.stopPropagation(); setTagInput(task.tag); setTag(task.tag); }}
+                          title={`Filter by #${task.tag}`}
+                        >
+                          #{task.tag}
+                        </button>
+                      )}
                     </div>
                     <div className="task-sub">
                       <span className={overdue ? 'task-due-overdue' : 'muted'}>{formatEventTime(task)}</span>
@@ -277,6 +331,7 @@ function TasksPage() {
         <EventPreview
           event={preview}
           onClose={() => setPreview(null)}
+          onPickTag={(t) => { setTagInput(t); setTag(t); setPreview(null); }}
           onChanged={() => { setPreview(null); reload(); }}
         />
       )}

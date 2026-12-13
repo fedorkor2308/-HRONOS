@@ -7,10 +7,11 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import enGbLocale from '@fullcalendar/core/locales/en-gb';
-import { getEvents, updateEvent } from '../api/events';
+import { getEvents, getEventTags, updateEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, localDate } from '../utils/dates';
+import { normalizeTag } from '../utils/tags';
 import CalendarSidebar from '../components/CalendarSidebar';
 import QuickCreate from '../components/QuickCreate';
 import EventPreview from '../components/EventPreview';
@@ -69,6 +70,7 @@ function CalendarPage() {
   const [showHolidays, setShowHolidays] = useState(() => readSaved('filter.holidays', true));
   const [tagInput, setTagInput] = useState('');
   const [tag, setTag] = useState('');   // tagInput after a short pause (see debounce below)
+  const [availableTags, setAvailableTags] = useState([]);
 
   const [selection, setSelection] = useState(null);   // empty slot clicked -> QuickCreate
   const [preview, setPreview] = useState(null);   // event clicked -> EventPreview
@@ -94,8 +96,16 @@ function CalendarPage() {
   useEffect(() => { save('filter.holidays', showHolidays); }, [showHolidays]);
   useEffect(() => { save('calendar.mode', mode); }, [mode]);
 
+  const loadTags = useCallback(() => {
+    getEventTags().then(setAvailableTags).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadTags();
+  }, [calendars, loadTags]);
+
   useEffect(() => {   // debounce: wait 400 ms after the last key, so we don't load events on every letter
-    const timer = setTimeout(() => setTag(tagInput.trim()), 400);
+    const timer = setTimeout(() => setTag(normalizeTag(tagInput)), 400);
     return () => clearTimeout(timer);
   }, [tagInput]);
 
@@ -130,6 +140,13 @@ function CalendarPage() {
   const refetch = () => {
     calendarRef.current?.getApi().refetchEvents();
     setAgendaRefresh((n) => n + 1);
+    loadTags();
+  };
+
+  const pickTag = (value) => {
+    const clean = normalizeTag(value);
+    setTagInput(clean);
+    setTag(clean);
   };
 
   // click or drag over an empty area -> quick create (no page change, as the spec asks)
@@ -202,6 +219,9 @@ function CalendarPage() {
           onToggleType={toggleType}
           tagInput={tagInput}
           onTagChange={setTagInput}
+          availableTags={availableTags}
+          activeTag={tag}
+          onPickTag={pickTag}
           onError={setError}
           startOpen={!isSmall}
         />
@@ -219,6 +239,7 @@ function CalendarPage() {
               refreshKey={agendaRefresh}
               focusDate={agendaFocusDate}
               onSelectEvent={setPreview}
+              onPickTag={pickTag}
               onChanged={refetch}
               onError={setError}
             />
@@ -264,6 +285,7 @@ function CalendarPage() {
         <QuickCreate
           selection={selection}
           calendars={realCalendars(calendars)}
+          availableTags={availableTags}
           onClose={() => setSelection(null)}
           onCreated={() => { setSelection(null); refetch(); }}
         />
@@ -273,6 +295,7 @@ function CalendarPage() {
         <EventPreview
           event={preview}
           onClose={() => setPreview(null)}
+          onPickTag={(t) => { pickTag(t); setPreview(null); }}
           onChanged={() => { setPreview(null); refetch(); }}
         />
       )}

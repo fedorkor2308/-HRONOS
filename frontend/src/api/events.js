@@ -8,6 +8,9 @@ const getEvents = (params) => api.get('/events', { params }).then(r => r.data);
 const getMyTasks = (params) => api.get('/events/tasks', { params }).then(r => r.data);
 
 
+const getEventTags = () => api.get('/events/tags').then(r => r.data);
+
+
 const getEvent = (id) => api.get(`/events/${id}`).then(r => r.data);
 
 
@@ -54,7 +57,7 @@ const deleteSharedEventMessage = (token, messageId) => api.delete(`/events/share
 
 
 export {
-  getEvents, getMyTasks, getEvent, createEvent, updateEvent, deleteEvent,
+  getEvents, getMyTasks, getEventTags, getEvent, createEvent, updateEvent, deleteEvent,
   shareEvent, unshareEvent, emailSharedEvent, getSharedEvent, copySharedEvent,
   getEventMessages, sendEventMessage, deleteEventMessage,
   getSharedEventMessages, sendSharedEventMessage, deleteSharedEventMessage,

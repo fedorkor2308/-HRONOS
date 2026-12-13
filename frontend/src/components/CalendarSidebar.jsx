@@ -10,7 +10,8 @@ const TYPE_LABELS = { arrangement: 'Arrangements', reminder: 'Reminders', task: 
 
 
 function CalendarSidebar({
-  calendars, showHolidays, onToggleHolidays, types, allTypes, onToggleType, tagInput, onTagChange, onError, startOpen,
+  calendars, showHolidays, onToggleHolidays, types, allTypes, onToggleType,
+  tagInput, onTagChange, availableTags = [], activeTag = '', onPickTag, onError, startOpen,
 }) {
   const dispatch = useDispatch();
   const [adding, setAdding] = useState(false);
@@ -99,8 +100,35 @@ function CalendarSidebar({
 
         <label className="field">
           <span>Tag (e.g. work, home)</span>
-          <input value={tagInput} onChange={(e) => onTagChange(e.target.value)} placeholder="all tags" maxLength={30} />
+          <div className="tag-input-wrap">
+            <input value={tagInput} onChange={(e) => onTagChange(e.target.value)} placeholder="all tags" maxLength={30} />
+            {tagInput && (
+              <button type="button" className="tag-clear" onClick={() => onPickTag('')} aria-label="Clear tag filter">×</button>
+            )}
+          </div>
         </label>
+
+        {availableTags.length > 0 && (
+          <div className="tag-chips" role="group" aria-label="Filter by tag">
+            <button
+              type="button"
+              className={`tag-chip${!activeTag ? ' active' : ''}`}
+              onClick={() => onPickTag('')}
+            >
+              All
+            </button>
+            {availableTags.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`tag-chip${activeTag === t ? ' active' : ''}`}
+                onClick={() => onPickTag(activeTag === t ? '' : t)}
+              >
+                #{t}
+              </button>
+            ))}
+          </div>
+        )}
       </details>
     </aside>
   );

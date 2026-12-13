@@ -145,9 +145,89 @@
 .type-holiday { background: var(--badge-holiday); }
 
 .tag {
-  margin-left: 8px;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--badge-bg);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.tag-btn {
+  cursor: pointer;
+}
+
+.tag-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tag-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tag-input-wrap input {
+  width: 100%;
+  padding-right: 28px;
+}
+
+.tag-clear {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+.tag-clear:hover {
+  color: var(--text);
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.tag-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tag-chip.active {
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: #fff;
+}
+
+.tasks-quick input.tasks-quick-tag {
+  flex: 0 0 110px;
+  width: 110px;
+}
+
+.tasks-tag-chips {
+  margin-top: 0;
+  margin-bottom: 12px;
 }
 
 /* ---------- search ---------- */

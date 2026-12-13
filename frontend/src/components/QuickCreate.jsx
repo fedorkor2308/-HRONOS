@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { createEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { allDayIso, localDate, formatEventTime } from '../utils/dates';
+import { normalizeTag, mergeTags } from '../utils/tags';
 import Modal from './Modal';
 
 
@@ -21,13 +22,14 @@ function selectionToTimes({ start, end, allDay }) {
 }
 
 
-function QuickCreate({ selection, calendars, onClose, onCreated }) {
+function QuickCreate({ selection, calendars, availableTags = [], onClose, onCreated }) {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const main = calendars.find((c) => c.isMyMain);
   const [title, setTitle] = useState('');
   const [type, setType] = useState(selection.allDay ? 'task' : 'arrangement');
   const [calendar, setCalendar] = useState(main?._id || calendars[0]?._id || '');
+  const [tag, setTag] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -49,7 +51,15 @@ function QuickCreate({ selection, calendars, onClose, onCreated }) {
           notifyBefore = 0;
         }
       }
-      await createEvent({ type, title: title.trim(), calendar, ...times, notifyBefore });
+      const cleanTag = normalizeTag(tag);
+      await createEvent({
+        type,
+        title: title.trim(),
+        calendar,
+        ...times,
+        ...(cleanTag ? { tag: cleanTag } : {}),
+        notifyBefore,
+      });
       onCreated();
     }
     catch (err) {
@@ -62,6 +72,8 @@ function QuickCreate({ selection, calendars, onClose, onCreated }) {
   const moreOptions = () => {
     const params = new URLSearchParams({ type, title, calendar, allDay: times.allDay, start: times.start });
     if (times.end) params.set('end', times.end);
+    const cleanTag = normalizeTag(tag);
+    if (cleanTag) params.set('tag', cleanTag);
     navigate(`/events/new?${params}`);
   };
 
@@ -88,6 +100,25 @@ function QuickCreate({ selection, calendars, onClose, onCreated }) {
               {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
           </label>
+        </div>
+        <label className="field">
+          <span>Tag (optional)</span>
+          <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="work, home..." maxLength={30} />
+        </label>
+        <div className="tag-chips" role="group" aria-label="Suggested tags">
+          {mergeTags(availableTags).slice(0, 6).map((t) => {
+            const active = normalizeTag(tag) === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                className={`tag-chip${active ? ' active' : ''}`}
+                onClick={() => setTag(active ? '' : t)}
+              >
+                #{t}
+              </button>
+            );
+          })}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions">

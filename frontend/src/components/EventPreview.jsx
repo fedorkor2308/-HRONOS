@@ -11,7 +11,7 @@ import EventChat from './EventChat';
 const TYPE_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task', holiday: 'Public holiday' };
 
 
-function EventPreview({ event, onClose, onChanged }) {
+function EventPreview({ event, onClose, onPickTag, onChanged }) {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const [full, setFull] = useState(event);   // starts with what the calendar already has, then the fresh copy
@@ -122,7 +122,15 @@ function EventPreview({ event, onClose, onChanged }) {
         <p>
           <span className="cal-dot" style={{ background: full.color }} />
           <span className={`type-badge type-${full.type}`}>{TYPE_NAMES[full.type]}</span>
-          {full.tag && <span className="tag">#{full.tag}</span>}
+          {full.tag && (
+            onPickTag ? (
+              <button type="button" className="tag tag-btn" onClick={() => onPickTag(full.tag)} title={`Filter by #${full.tag}`}>
+                #{full.tag}
+              </button>
+            ) : (
+              <span className="tag">#{full.tag}</span>
+            )
+          )}
         </p>
         <p className="preview-time">{formatEventTime(full)}</p>
 
