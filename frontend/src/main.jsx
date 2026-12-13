@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import store from './store';
 import './index.css';
 import App from './App';
+import { LanguageProvider } from './i18n/LanguageContext';
 import { getInitialTheme, applyTheme } from './utils/theme';
 
 
@@ -15,9 +16,11 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <Provider store={store}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <LanguageProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </LanguageProvider>
     </Provider>
   </React.StrictMode>
 );

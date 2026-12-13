@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
+import { useI18n } from '../i18n/LanguageContext';
 
 
 function Modal({ title, onClose, children }) {
+  const { t } = useI18n();
   useEffect(() => {   // Esc closes the modal
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -13,7 +15,7 @@ function Modal({ title, onClose, children }) {
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}>×</button>
         </div>
         {children}
       </div>
