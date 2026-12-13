@@ -5,6 +5,7 @@ import { createEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { allDayIso, localDate, formatEventTime } from '../utils/dates';
 import { normalizeTag, mergeTags } from '../utils/tags';
+import { useI18n } from '../i18n/LanguageContext';
 import Modal from './Modal';
 
 
@@ -24,6 +25,7 @@ function selectionToTimes({ start, end, allDay }) {
 
 function QuickCreate({ selection, calendars, availableTags = [], onClose, onCreated }) {
   const navigate = useNavigate();
+  const { lang, t } = useI18n();
   const { user } = useSelector((state) => state.auth);
   const main = calendars.find((c) => c.isMyMain);
   const [title, setTitle] = useState('');
@@ -34,11 +36,11 @@ function QuickCreate({ selection, calendars, availableTags = [], onClose, onCrea
   const [saving, setSaving] = useState(false);
 
   const times = selectionToTimes(selection);
-  const preview = formatEventTime({ ...times, end: times.end || times.start });   // text like "Wed, 10 Dec 2026, 14:00"
+  const preview = formatEventTime({ ...times, end: times.end || times.start }, lang);   // text like "Wed, 10 Dec 2026, 14:00"
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return setError('Title is required.');
+    if (!title.trim()) return setError(t('quick.titleRequired'));
     setSaving(true);
     try {
       // a reminder created here gets an email at its time; other types have no email unless set in the full editor
@@ -78,52 +80,52 @@ function QuickCreate({ selection, calendars, availableTags = [], onClose, onCrea
   };
 
   return (
-    <Modal title="New event" onClose={onClose}>
+    <Modal title={t('quick.title')} onClose={onClose}>
       <form className="form" onSubmit={onSubmit} noValidate>
-        <p className="muted">{preview}{!times.allDay && !times.end && type === 'arrangement' ? ' (1 hour)' : ''}</p>
+        <p className="muted">{preview}{!times.allDay && !times.end && type === 'arrangement' ? t('quick.duration1h') : ''}</p>
         <label className="field">
-          <span>Title</span>
+          <span>{t('quick.fieldTitle')}</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} autoFocus />
         </label>
         <div className="field-row">
           <label className="field">
-            <span>Type</span>
+            <span>{t('quick.fieldType')}</span>
             <select value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="arrangement">Arrangement</option>
-              <option value="reminder">Reminder</option>
-              <option value="task">Task</option>
+              <option value="arrangement">{t('type.arrangement')}</option>
+              <option value="reminder">{t('type.reminder')}</option>
+              <option value="task">{t('type.task')}</option>
             </select>
           </label>
           <label className="field">
-            <span>Calendar</span>
+            <span>{t('quick.fieldCalendar')}</span>
             <select value={calendar} onChange={(e) => setCalendar(e.target.value)}>
               {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
           </label>
         </div>
         <label className="field">
-          <span>Tag (optional)</span>
-          <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="work, home..." maxLength={30} />
+          <span>{t('quick.fieldTag')}</span>
+          <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder={t('quick.tagPlaceholder')} maxLength={30} />
         </label>
-        <div className="tag-chips" role="group" aria-label="Suggested tags">
-          {mergeTags(availableTags).slice(0, 6).map((t) => {
-            const active = normalizeTag(tag) === t;
+        <div className="tag-chips" role="group" aria-label={t('quick.suggestedTags')}>
+          {mergeTags(availableTags).slice(0, 6).map((tagVal) => {
+            const active = normalizeTag(tag) === tagVal;
             return (
               <button
-                key={t}
+                key={tagVal}
                 type="button"
                 className={`tag-chip${active ? ' active' : ''}`}
-                onClick={() => setTag(active ? '' : t)}
+                onClick={() => setTag(active ? '' : tagVal)}
               >
-                #{t}
+                #{tagVal}
               </button>
             );
           })}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={moreOptions}>More options</button>
-          <button type="submit" className="btn" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          <button type="button" className="btn btn-ghost" onClick={moreOptions}>{t('quick.moreOptions')}</button>
+          <button type="submit" className="btn" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
         </div>
       </form>
     </Modal>

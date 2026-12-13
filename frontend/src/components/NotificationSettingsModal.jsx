@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateNotifications } from '../store/authSlice';
+import { useI18n } from '../i18n/LanguageContext';
 import Modal from './Modal';
 import '../pages/CalendarPage.css';
 
 
-const DEFAULT_NOTIFY_OPTIONS = [
-  ['', 'No default email'],
-  ['0', 'At start'],
-  ['5', '5 minutes before'],
-  ['15', '15 minutes before'],
-  ['30', '30 minutes before'],
-  ['60', '1 hour before'],
-  ['1440', '1 day before'],
+const DEFAULT_NOTIFY_KEYS = [
+  ['', 'notify.defaultNone'],
+  ['0', 'notify.atStart'],
+  ['5', 'notify.5m'],
+  ['15', 'notify.15m'],
+  ['30', 'notify.30m'],
+  ['60', 'notify.1h'],
+  ['1440', 'notify.1d'],
 ];
 
 
 function NotificationSettingsModal({ onClose }) {
   const dispatch = useDispatch();
+  const { t } = useI18n();
   const { user } = useSelector((state) => state.auth);
   const [emailNotifications, setEmailNotifications] = useState(user?.emailNotifications !== false);
   const [defaultNotifyBefore, setDefaultNotifyBefore] = useState(
@@ -38,12 +40,12 @@ function NotificationSettingsModal({ onClose }) {
       onClose();
       return;
     }
-    setError(result.payload || 'Could not save settings.');
+    setError(result.payload || t('notify.saveError'));
     setSaving(false);
   };
 
   return (
-    <Modal title="Email notifications" onClose={onClose}>
+    <Modal title={t('notify.modalTitle')} onClose={onClose}>
       <form className="form" onSubmit={onSubmit} noValidate>
         <label className="check">
           <input
@@ -51,24 +53,24 @@ function NotificationSettingsModal({ onClose }) {
             checked={emailNotifications}
             onChange={(e) => setEmailNotifications(e.target.checked)}
           />
-          Enable email reminders for events
+          {t('notify.enableLabel')}
         </label>
 
         <p className="muted notify-hint">
           {emailNotifications
-            ? `Reminders will be sent to ${user?.email || 'your email'}.`
-            : 'Email reminders are paused. No reminder emails will be sent until you turn them back on.'}
+            ? t('notify.enabledHint', { email: user?.email || t('notify.yourEmail') })
+            : t('notify.disabledHint')}
         </p>
 
         <label className="field">
-          <span>Default reminder for new events</span>
+          <span>{t('notify.defaultLabel')}</span>
           <select
             value={defaultNotifyBefore}
             onChange={(e) => setDefaultNotifyBefore(e.target.value)}
             disabled={!emailNotifications}
           >
-            {DEFAULT_NOTIFY_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+            {DEFAULT_NOTIFY_KEYS.map(([value, key]) => (
+              <option key={value} value={value}>{t(key)}</option>
             ))}
           </select>
         </label>
@@ -76,8 +78,8 @@ function NotificationSettingsModal({ onClose }) {
         {error && <p className="form-error" role="alert">{error}</p>}
 
         <div className="modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="submit" className="btn" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
         </div>
       </form>
     </Modal>

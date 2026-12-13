@@ -7,14 +7,15 @@ import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, formatEventTime } from '../utils/dates';
 import { normalizeTag } from '../utils/tags';
+import { useI18n } from '../i18n/LanguageContext';
 import EventPreview from '../components/EventPreview';
 import './CalendarPage.css';
 
 
 const STATUS_TABS = [
-  ['todo', 'Active'],
-  ['done', 'Completed'],
-  ['all', 'All'],
+  ['todo', 'tasks.statusActive'],
+  ['done', 'tasks.statusCompleted'],
+  ['all', 'tasks.statusAll'],
 ];
 
 
@@ -31,6 +32,7 @@ function isOverdue(task) {
 function TasksPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { lang, t } = useI18n();
   const { user } = useSelector((state) => state.auth);
   const { items } = useSelector((state) => state.calendars);
   const calendars = realCalendars(items);
@@ -148,8 +150,8 @@ function TasksPage() {
   return (
     <section className="tasks-page">
       <div className="tasks-head">
-        <h1>My tasks</h1>
-        <Link to="/events/new?type=task" className="btn">+ New task</Link>
+        <h1>{t('tasks.title')}</h1>
+        <Link to="/events/new?type=task" className="btn">{t('tasks.newTask')}</Link>
       </div>
 
       {calendars.length > 0 && (
@@ -158,22 +160,22 @@ function TasksPage() {
             type="text"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Quick add a task..."
+            placeholder={t('tasks.quickPlaceholder')}
             maxLength={100}
-            aria-label="New task title"
+            aria-label={t('tasks.newTitleAria')}
           />
           <input
             type="date"
             value={newDate}
             onChange={(e) => setNewDate(e.target.value)}
-            aria-label="Due date"
+            aria-label={t('tasks.dueDateAria')}
           />
-          <select value={newPriority} onChange={(e) => setNewPriority(e.target.value)} aria-label="Priority">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
+          <select value={newPriority} onChange={(e) => setNewPriority(e.target.value)} aria-label={t('tasks.priorityAria')}>
+            <option value="low">{t('priority.low')}</option>
+            <option value="medium">{t('priority.medium')}</option>
+            <option value="high">{t('priority.high')}</option>
           </select>
-          <select value={newCalendar} onChange={(e) => setNewCalendar(e.target.value)} aria-label="Calendar">
+          <select value={newCalendar} onChange={(e) => setNewCalendar(e.target.value)} aria-label={t('tasks.calendarAria')}>
             {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select>
           <input
@@ -181,39 +183,39 @@ function TasksPage() {
             className="tasks-quick-tag"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
-            placeholder="Tag"
+            placeholder={t('tasks.tagPlaceholder')}
             maxLength={30}
-            aria-label="New task tag"
+            aria-label={t('tasks.newTagAria')}
           />
           <button type="submit" className="btn" disabled={creating || !newTitle.trim()}>
-            {creating ? 'Adding...' : 'Add'}
+            {creating ? t('common.adding') : t('common.add')}
           </button>
         </form>
       )}
 
       <div className="tasks-filters">
-        <div className="segmented" role="group" aria-label="Task status">
-          {STATUS_TABS.map(([value, label]) => (
+        <div className="segmented" role="group" aria-label={t('tasks.statusAria')}>
+          {STATUS_TABS.map(([value, labelKey]) => (
             <button
               key={value}
               type="button"
               className={status === value ? 'active' : ''}
               onClick={() => setStatus(value)}
             >
-              {label}
+              {t(labelKey)}
             </button>
           ))}
         </div>
 
-        <select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Filter by priority">
-          <option value="">All priorities</option>
-          <option value="high">High priority</option>
-          <option value="medium">Medium priority</option>
-          <option value="low">Low priority</option>
+        <select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label={t('tasks.priorityAria')}>
+          <option value="">{t('tasks.allPriorities')}</option>
+          <option value="high">{t('priority.highLong')}</option>
+          <option value="medium">{t('priority.mediumLong')}</option>
+          <option value="low">{t('priority.lowLong')}</option>
         </select>
 
-        <select value={calendarFilter} onChange={(e) => setCalendarFilter(e.target.value)} aria-label="Filter by calendar">
-          <option value="">All calendars</option>
+        <select value={calendarFilter} onChange={(e) => setCalendarFilter(e.target.value)} aria-label={t('tasks.calendarAria')}>
+          <option value="">{t('tasks.allCalendars')}</option>
           {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
         </select>
 
@@ -221,38 +223,38 @@ function TasksPage() {
           type="text"
           value={tagInput}
           onChange={(e) => setTagInput(e.target.value)}
-          placeholder="Tag..."
+          placeholder={t('tasks.filterTagPlaceholder')}
           maxLength={30}
-          aria-label="Filter by tag"
+          aria-label={t('tasks.filterTagAria')}
         />
 
         <label className="check">
           <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-          Only mine
+          {t('tasks.onlyMine')}
         </label>
       </div>
 
       {availableTags.length > 0 && (
-        <div className="tag-chips tasks-tag-chips" role="group" aria-label="Filter tasks by tag">
+        <div className="tag-chips tasks-tag-chips" role="group" aria-label={t('tasks.filterTagAria')}>
           <button
             type="button"
             className={`tag-chip${!tag ? ' active' : ''}`}
             onClick={() => { setTagInput(''); setTag(''); }}
           >
-            All tags
+            {t('tasks.allTags')}
           </button>
-          {availableTags.map((t) => (
+          {availableTags.map((tagVal) => (
             <button
-              key={t}
+              key={tagVal}
               type="button"
-              className={`tag-chip${tag === t ? ' active' : ''}`}
+              className={`tag-chip${tag === tagVal ? ' active' : ''}`}
               onClick={() => {
-                const next = tag === t ? '' : t;
+                const next = tag === tagVal ? '' : tagVal;
                 setTagInput(next);
                 setTag(next);
               }}
             >
-              #{t}
+              #{tagVal}
             </button>
           ))}
         </div>
@@ -261,9 +263,9 @@ function TasksPage() {
       {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="tasks-card">
-        {loading && <p className="muted agenda-empty">Loading...</p>}
+        {loading && <p className="muted agenda-empty">{t('common.loading')}</p>}
         {!loading && tasks.length === 0 && (
-          <p className="muted agenda-empty">No tasks match the current filters.</p>
+          <p className="muted agenda-empty">{t('tasks.empty')}</p>
         )}
         {!loading && tasks.length > 0 && (
           <ul className="task-list">
@@ -276,7 +278,7 @@ function TasksPage() {
                     checked={!!task.done}
                     disabled={!task.canEdit}
                     onChange={(e) => toggleDone(e, task)}
-                    aria-label={`Mark "${task.title}" as done`}
+                    aria-label={t('agenda.markDone', { title: task.title })}
                   />
                   <div
                     className="task-main"
@@ -287,21 +289,21 @@ function TasksPage() {
                   >
                     <div className="task-title-line">
                       <span className="task-title">{task.title}</span>
-                      <span className={`priority-badge priority-${task.priority}`}>{task.priority}</span>
-                      {overdue && <span className="overdue-badge">Overdue</span>}
+                      <span className={`priority-badge priority-${task.priority}`}>{t(`priority.${task.priority}`)}</span>
+                      {overdue && <span className="overdue-badge">{t('tasks.overdue')}</span>}
                       {task.tag && (
                         <button
                           type="button"
                           className="tag tag-btn"
                           onClick={(e) => { e.stopPropagation(); setTagInput(task.tag); setTag(task.tag); }}
-                          title={`Filter by #${task.tag}`}
+                          title={t('agenda.filterBy', { tag: task.tag })}
                         >
                           #{task.tag}
                         </button>
                       )}
                     </div>
                     <div className="task-sub">
-                      <span className={overdue ? 'task-due-overdue' : 'muted'}>{formatEventTime(task)}</span>
+                      <span className={overdue ? 'task-due-overdue' : 'muted'}>{formatEventTime(task, lang)}</span>
                       {task.calendarName && (
                         <span className="muted">
                           {' · '}
@@ -317,7 +319,7 @@ function TasksPage() {
                       className="btn btn-ghost btn-compact"
                       onClick={() => navigate(`/events/${task._id}/edit`)}
                     >
-                      Edit
+                      {t('common.edit')}
                     </button>
                   )}
                 </li>
@@ -331,7 +333,7 @@ function TasksPage() {
         <EventPreview
           event={preview}
           onClose={() => setPreview(null)}
-          onPickTag={(t) => { setTagInput(t); setTag(t); setPreview(null); }}
+          onPickTag={(tagVal) => { setTagInput(tagVal); setTag(tagVal); setPreview(null); }}
           onChanged={() => { setPreview(null); reload(); }}
         />
       )}
