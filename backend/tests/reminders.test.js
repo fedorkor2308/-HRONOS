@@ -55,4 +55,34 @@ describe('email reminders', () => {
         r = (await call('PATCH', `/events/${e._id}`, user.token, { notifyBefore: null })).body;
         assert.equal(r.notifyAt, undefined);
     });
+
+    it('saves user notification settings and applies defaultNotifyBefore on new events', async () => {
+        assert.equal((await call('PATCH', '/auth/me/notifications', null, { emailNotifications: false })).status, 401);
+        assert.equal((await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: 'yes' })).status, 400);
+        assert.equal((await call('PATCH', '/auth/me/notifications', user.token, { defaultNotifyBefore: -10 })).status, 400);
+        assert.equal((await call('PATCH', '/auth/me/notifications', user.token, { defaultNotifyBefore: '15' })).status, 400);
+
+        const updated = await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: true, defaultNotifyBefore: 30 });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.body.user.emailNotifications, true);
+        assert.equal(updated.body.user.defaultNotifyBefore, 30);
+
+        const withDefault = (await create({ type: 'arrangement', title: 'Auto', start: '2030-01-01T10:00:00Z' })).body;
+        assert.equal(withDefault.notifyBefore, 30);
+        assert.equal(withDefault.notifyAt, '2030-01-01T09:30:00.000Z');
+
+        const optedOut = (await create({ type: 'arrangement', title: 'Manual off', start: '2030-01-01T10:00:00Z', notifyBefore: null })).body;
+        assert.equal(optedOut.notifyAt, undefined);
+
+        const disabled = await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: false });
+        assert.equal(disabled.status, 200);
+        assert.equal(disabled.body.user.emailNotifications, false);
+
+        const whileOff = (await create({ type: 'arrangement', title: 'No default while off', start: '2030-01-01T10:00:00Z' })).body;
+        assert.equal(whileOff.notifyAt, undefined);
+
+        const reset = await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: true, defaultNotifyBefore: null });
+        assert.equal(reset.status, 200);
+        assert.equal(reset.body.user.defaultNotifyBefore, null);
+    });
 });
