@@ -237,4 +237,31 @@ describe('events', () => {
         assert.equal((await call('GET', '/events/tasks?priority=urgent', owner.token)).status, 400);
         assert.equal((await call('GET', `/events/tasks?calendar=${stranger.mainId}`, owner.token)).status, 403);
     });
+
+    it('strips leading # from tags and lists distinct user tags in /events/tags', async () => {
+        const hashed = await create(owner, {
+            type: 'arrangement',
+            calendar: owner.mainId,
+            title: 'Doctor visit',
+            start: '2026-12-13T10:00:00Z',
+            tag: '  ##Health ',
+        });
+        assert.equal(hashed.status, 201);
+        assert.equal(hashed.body.tag, 'health');
+
+        const filtered = await call('GET', '/events?from=2026-12-13T00:00:00Z&to=2026-12-14T00:00:00Z&tag=%23HEALTH', owner.token);
+        assert.equal(filtered.status, 200);
+        assert.deepEqual(filtered.body.map(e => e.title), ['Doctor visit']);
+
+        const ownerTags = await call('GET', '/events/tags', owner.token);
+        assert.equal(ownerTags.status, 200);
+        assert.ok(ownerTags.body.includes('health'));
+        assert.ok(ownerTags.body.includes('work'));
+        assert.ok(ownerTags.body.includes('study'));
+        assert.deepEqual(ownerTags.body, [...ownerTags.body].sort((a, b) => a.localeCompare(b)));
+
+        const strangerTags = await call('GET', '/events/tags', stranger.token);
+        assert.equal(strangerTags.status, 200);
+        assert.equal(strangerTags.body.includes('health'), false);
+    });
 });
