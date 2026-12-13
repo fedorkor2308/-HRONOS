@@ -1,6 +1,7 @@
 import Calendar from '../models/calendar.model.js';
 import CalendarMember from '../models/calendarMember.model.js';
 import Event from '../models/event.model.js';
+import EventMessage from '../models/eventMessage.model.js';
 import Invitation from '../models/invitation.model.js';
 
 
@@ -55,6 +56,8 @@ function rank(c) {   // order in the sidebar: my main calendar, my other calenda
 
 
 async function deleteCalendar(calendarId) {
+    const eventIds = await Event.find({ calendar: calendarId }).distinct('_id');
+    if (eventIds.length) await EventMessage.deleteMany({ event: { $in: eventIds } });
     await Event.deleteMany({ calendar: calendarId });
     await CalendarMember.deleteMany({ calendar: calendarId });
     await Invitation.deleteMany({ calendar: calendarId });

@@ -5,6 +5,7 @@ import { getSharedEvent, copySharedEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { formatEventTime } from '../utils/dates';
+import EventChat from '../components/EventChat';
 import './CalendarPage.css';
 
 
@@ -101,26 +102,29 @@ function SharedEventPage() {
 
       {!authToken ? (
         <div className="shared-actions">
-          <p className="muted">Log in or create an account to save this event to your calendar.</p>
+          <p className="muted">Log in or create an account to save this event to your calendar and join the chat.</p>
           <div className="modal-actions">
             <Link to="/login" state={{ from: location.pathname }} className="btn btn-ghost">Log in</Link>
             <Link to="/register" state={{ from: location.pathname }} className="btn">Sign up</Link>
           </div>
         </div>
       ) : (
-        <form className="form shared-actions" onSubmit={onAdd}>
-          {calendars.length > 0 && (
-            <label className="field">
-              <span>Save to calendar</span>
-              <select value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
-                {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-              </select>
-            </label>
-          )}
-          <button type="submit" className="btn btn-full" disabled={saving}>
-            {saving ? 'Adding...' : 'Add to my calendar'}
-          </button>
-        </form>
+        <>
+          <EventChat shareToken={token} />
+          <form className="form shared-actions" onSubmit={onAdd}>
+            {calendars.length > 0 && (
+              <label className="field">
+                <span>Save to calendar</span>
+                <select value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
+                  {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
+            <button type="submit" className="btn btn-full" disabled={saving}>
+              {saving ? 'Adding...' : 'Add to my calendar'}
+            </button>
+          </form>
+        </>
       )}
     </section>
   );
