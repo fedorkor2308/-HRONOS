@@ -103,6 +103,39 @@
   font-size: 0.9rem;
 }
 
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.lang-switch button {
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.1;
+}
+
+.lang-switch button + button {
+  border-left: 1px solid var(--border);
+}
+
+.lang-switch button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.lang-switch button.active {
+  background: var(--btn-bg);
+  color: #fff;
+}
+
 .btn {
   display: inline-block;
   padding: 8px 16px;

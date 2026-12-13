@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import 'dayjs/locale/uk';
 
 
 // ---------- all-day events ----------
@@ -44,15 +45,16 @@ export function localDate(date) {   // Date -> '2026-12-10' in local time (fullc
 
 
 // "Thu, 25 Dec 2026 (all day)" / "Wed, 10 Dec 2026, 14:00 - 15:30" / "Wed, 10 Dec, 23:00 - Thu, 11 Dec, 01:00"
-export function formatEventTime(event) {
+export function formatEventTime(event, lang = 'en') {
+    const allDayLabel = lang === 'uk' ? 'весь день' : 'all day';
     if (event.allDay) {
         const first = allDayDate(event.start);
         const last = addDays(allDayDate(event.end), -1);   // end is exclusive in the db, the user thinks inclusive
-        if (last <= first) return `${dayjs(first).format('ddd, D MMM YYYY')} (all day)`;
-        return `${dayjs(first).format('ddd, D MMM')} - ${dayjs(last).format('ddd, D MMM YYYY')} (all day)`;
+        if (last <= first) return `${dayjs(first).locale(lang).format('ddd, D MMM YYYY')} (${allDayLabel})`;
+        return `${dayjs(first).locale(lang).format('ddd, D MMM')} - ${dayjs(last).locale(lang).format('ddd, D MMM YYYY')} (${allDayLabel})`;
     }
-    const start = dayjs(event.start);
-    const end = dayjs(event.end);
+    const start = dayjs(event.start).locale(lang);
+    const end = dayjs(event.end).locale(lang);
     if (!event.end || end.isSame(start)) return start.format('ddd, D MMM YYYY, HH:mm');   // reminder = one moment
     if (start.isSame(end, 'day')) return `${start.format('ddd, D MMM YYYY, HH:mm')} - ${end.format('HH:mm')}`;
     return `${start.format('ddd, D MMM, HH:mm')} - ${end.format('ddd, D MMM YYYY, HH:mm')}`;

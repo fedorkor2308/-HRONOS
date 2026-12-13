@@ -4,15 +4,17 @@ import { useNavigate } from 'react-router-dom';
 import { getEvent, updateEvent, deleteEvent, shareEvent, unshareEvent, emailSharedEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { formatEventTime } from '../utils/dates';
+import { useI18n } from '../i18n/LanguageContext';
 import Modal from './Modal';
 import EventChat from './EventChat';
 
 
-const TYPE_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task', holiday: 'Public holiday' };
+const TYPE_KEYS = { arrangement: 'type.arrangement', reminder: 'type.reminder', task: 'type.task', holiday: 'type.holiday' };
 
 
 function EventPreview({ event, onClose, onPickTag, onChanged }) {
   const navigate = useNavigate();
+  const { lang, t } = useI18n();
   const { user } = useSelector((state) => state.auth);
   const [full, setFull] = useState(event);   // starts with what the calendar already has, then the fresh copy
   const [error, setError] = useState('');
@@ -32,7 +34,7 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
   }, [event]);
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete "${full.title}"?`)) return;
+    if (!window.confirm(t('preview.deleteConfirm', { title: full.title }))) return;
     try {
       await deleteEvent(full._id);
       onChanged();
@@ -75,7 +77,7 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
       setTimeout(() => setCopied(false), 2000);
     }
     catch {
-      setShareNotice({ type: 'error', text: 'Could not copy automatically. Copy the link from the field.' });
+      setShareNotice({ type: 'error', text: t('preview.copyFailed') });
     }
   };
 
@@ -91,7 +93,7 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
       setShareEmail('');
       setShareNotice({
         type: data.emailSent ? 'ok' : 'error',
-        text: data.emailSent ? `Link sent to ${target}.` : 'Could not send email. Please try again later.',
+        text: data.emailSent ? t('preview.linkSentTo', { email: target }) : t('auth.emailFailed'),
       });
     }
     catch (err) {
@@ -121,10 +123,10 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
       <div className="preview">
         <p>
           <span className="cal-dot" style={{ background: full.color }} />
-          <span className={`type-badge type-${full.type}`}>{TYPE_NAMES[full.type]}</span>
+          <span className={`type-badge type-${full.type}`}>{TYPE_KEYS[full.type] ? t(TYPE_KEYS[full.type]) : full.type}</span>
           {full.tag && (
             onPickTag ? (
-              <button type="button" className="tag tag-btn" onClick={() => onPickTag(full.tag)} title={`Filter by #${full.tag}`}>
+              <button type="button" className="tag tag-btn" onClick={() => onPickTag(full.tag)} title={t('agenda.filterBy', { tag: full.tag })}>
                 #{full.tag}
               </button>
             ) : (
@@ -132,37 +134,37 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
             )
           )}
         </p>
-        <p className="preview-time">{formatEventTime(full)}</p>
+        <p className="preview-time">{formatEventTime(full, lang)}</p>
 
-        {full.location && <p><b>Where:</b> {full.location}</p>}
-        {full.invitees?.length > 0 && <p><b>Invited:</b> {full.invitees.join(', ')}</p>}
+        {full.location && <p><b>{t('preview.where')}</b> {full.location}</p>}
+        {full.invitees?.length > 0 && <p><b>{t('preview.invited')}</b> {full.invitees.join(', ')}</p>}
         {full.type === 'task' && (
           <p>
-            <b>Priority:</b> {full.priority}
+            <b>{t('preview.priority')}</b> {t(`priority.${full.priority}`)}
             {' · '}
             {full.canEdit ? (
-              <label><input type="checkbox" checked={!!full.done} onChange={toggleDone} /> done</label>
-            ) : (full.done ? 'done' : 'not done')}
+              <label><input type="checkbox" checked={!!full.done} onChange={toggleDone} /> {t('preview.done')}</label>
+            ) : (full.done ? t('preview.done') : t('preview.notDone'))}
           </p>
         )}
         {full.notifyAt && full.creator?._id === user?._id && (   // reminders go to the creator, so only the creator sees this line
           <p>
-            <b>Email reminder:</b> {formatEventTime({ start: full.notifyAt })}
-            {full.notifiedAt && <span className="muted"> (sent)</span>}
-            {!full.notifiedAt && user?.emailNotifications === false && <span className="muted"> (paused in settings)</span>}
+            <b>{t('preview.emailReminder')}</b> {formatEventTime({ start: full.notifyAt }, lang)}
+            {full.notifiedAt && <span className="muted"> {t('notify.sent')}</span>}
+            {!full.notifiedAt && user?.emailNotifications === false && <span className="muted"> {t('notify.paused')}</span>}
           </p>
         )}
         {full.description && <p className="preview-desc">{full.description}</p>}
-        {full.creator && <p className="muted">Created by {full.creator.fullName || full.creator.login}</p>}
+        {full.creator && <p className="muted">{t('preview.createdBy', { name: full.creator.fullName || full.creator.login })}</p>}
 
         {error && <p className="form-error" role="alert">{error}</p>}
 
         {full.canEdit && shareOpen && full.shareToken && (
           <div className="share-box">
             <div className="share-row">
-              <input type="text" value={shareUrl} readOnly aria-label="Share link" onFocus={(e) => e.target.select()} />
+              <input type="text" value={shareUrl} readOnly aria-label={t('preview.shareLinkAria')} onFocus={(e) => e.target.select()} />
               <button type="button" className="btn btn-ghost" onClick={onCopyLink}>
-                {copied ? 'Copied!' : 'Copy'}
+                {copied ? t('preview.copied') : t('preview.copy')}
               </button>
             </div>
             <form className="share-row" onSubmit={onSendEmail} noValidate>
@@ -171,10 +173,10 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
                 value={shareEmail}
                 onChange={(e) => setShareEmail(e.target.value)}
                 placeholder="friend@mail.com"
-                aria-label="Send share link by email"
+                aria-label={t('preview.sendEmailAria')}
               />
               <button type="submit" className="btn" disabled={shareBusy || !shareEmail.trim()}>
-                Send
+                {t('common.send')}
               </button>
             </form>
             {shareNotice && (
@@ -183,7 +185,7 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
               </p>
             )}
             <button type="button" className="btn btn-ghost btn-small" onClick={onUnshare} disabled={shareBusy}>
-              Stop sharing
+              {t('preview.stopSharing')}
             </button>
           </div>
         )}
@@ -195,10 +197,10 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
         {full.canEdit && (
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onShareClick} disabled={shareBusy}>
-              {full.shareToken ? (shareOpen ? 'Hide link' : 'Share link') : 'Share'}
+              {full.shareToken ? (shareOpen ? t('preview.hideLink') : t('preview.shareLink')) : t('preview.share')}
             </button>
-            <button type="button" className="btn btn-danger" onClick={onDelete}>Delete</button>
-            <button type="button" className="btn" onClick={() => navigate(`/events/${full._id}/edit`)}>Edit</button>
+            <button type="button" className="btn btn-danger" onClick={onDelete}>{t('common.delete')}</button>
+            <button type="button" className="btn" onClick={() => navigate(`/events/${full._id}/edit`)}>{t('common.edit')}</button>
           </div>
         )}
       </div>

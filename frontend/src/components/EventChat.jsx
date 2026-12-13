@@ -6,19 +6,21 @@ import {
   getSharedEventMessages, sendSharedEventMessage, deleteSharedEventMessage,
 } from '../api/events';
 import { errorText } from '../api/client';
+import { useI18n } from '../i18n/LanguageContext';
 
 
 const POLL_MS = 2500;
 
 
-function formatMsgTime(iso) {
-  const d = dayjs(iso);
+function formatMsgTime(iso, lang) {
+  const d = dayjs(iso).locale(lang);
   return d.isSame(dayjs(), 'day') ? d.format('HH:mm') : d.format('D MMM, HH:mm');
 }
 
 
 function EventChat({ eventId, shareToken }) {
   const { user } = useSelector((state) => state.auth);
+  const { lang, t } = useI18n();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -102,29 +104,29 @@ function EventChat({ eventId, shareToken }) {
   return (
     <div className="event-chat">
       <div className="chat-head">
-        <h3>Chat</h3>
+        <h3>{t('chat.title')}</h3>
         <span className="muted chat-count">{messages.length}</span>
       </div>
 
       <div className="chat-list" ref={listRef}>
-        {loading && <p className="muted chat-empty">Loading chat...</p>}
+        {loading && <p className="muted chat-empty">{t('chat.loading')}</p>}
         {!loading && messages.length === 0 && (
-          <p className="muted chat-empty">No messages yet. Start the discussion.</p>
+          <p className="muted chat-empty">{t('chat.empty')}</p>
         )}
         {!loading && messages.map((msg) => {
           const isMe = msg.sender?._id === user?._id;
           return (
             <div key={msg._id} className={`chat-msg${isMe ? ' is-me' : ''}`}>
               <div className="chat-msg-meta">
-                <span className="chat-sender">{msg.sender?.fullName || msg.sender?.login || 'User'}</span>
-                <span className="chat-time">{formatMsgTime(msg.createdAt)}</span>
+                <span className="chat-sender">{msg.sender?.fullName || msg.sender?.login || t('chat.userFallback')}</span>
+                <span className="chat-time">{formatMsgTime(msg.createdAt, lang)}</span>
                 {msg.canDelete && (
                   <button
                     type="button"
                     className="chat-del"
                     onClick={() => onDelete(msg._id)}
-                    aria-label="Delete message"
-                    title="Delete message"
+                    aria-label={t('chat.deleteMessage')}
+                    title={t('chat.deleteMessage')}
                   >
                     ×
                   </button>
@@ -143,12 +145,12 @@ function EventChat({ eventId, shareToken }) {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Write a message..."
+          placeholder={t('chat.placeholder')}
           maxLength={1000}
-          aria-label="Chat message"
+          aria-label={t('chat.inputAria')}
         />
         <button type="submit" className="btn btn-compact" disabled={sending || !text.trim()}>
-          {sending ? '...' : 'Send'}
+          {sending ? '...' : t('common.send')}
         </button>
       </form>
     </div>

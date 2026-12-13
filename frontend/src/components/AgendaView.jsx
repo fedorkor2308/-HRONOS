@@ -5,16 +5,22 @@ import { getEvents, updateEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { realCalendars } from '../store/calendarsSlice';
 import { allDayDate, addDays } from '../utils/dates';
+import { useI18n } from '../i18n/LanguageContext';
 
 
-const TYPE_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task', holiday: 'Public holiday' };
-const RANGES = ['day', 'week', 'month'];
+const TYPE_KEYS = { arrangement: 'type.arrangement', reminder: 'type.reminder', task: 'type.task', holiday: 'type.holiday' };
+const RANGES = [
+  ['day', 'calendar.day'],
+  ['week', 'calendar.week'],
+  ['month', 'calendar.month'],
+];
+const RANGE_IDS = ['day', 'week', 'month'];
 
 
 function readRange() {
   try {
     const val = localStorage.getItem('agenda.range');
-    return RANGES.includes(val) ? val : 'week';
+    return RANGE_IDS.includes(val) ? val : 'week';
   }
   catch { return 'week'; }
 }
@@ -40,21 +46,22 @@ function getBounds(anchor, range) {
 }
 
 
-function formatHeader(from, to, range) {
-  if (range === 'day') return from.format('dddd, D MMMM YYYY');
-  if (range === 'month') return from.format('MMMM YYYY');
-  const last = to.subtract(1, 'day');
-  if (from.year() === last.year()) {
-    return `${from.format('D MMM')} – ${last.format('D MMM YYYY')}`;
+function formatHeader(from, to, range, lang) {
+  const f = from.locale(lang);
+  if (range === 'day') return f.format('dddd, D MMMM YYYY');
+  if (range === 'month') return f.format('MMMM YYYY');
+  const last = to.subtract(1, 'day').locale(lang);
+  if (f.year() === last.year()) {
+    return `${f.format('D MMM')} – ${last.format('D MMM YYYY')}`;
   }
-  return `${from.format('D MMM YYYY')} – ${last.format('D MMM YYYY')}`;
+  return `${f.format('D MMM YYYY')} – ${last.format('D MMM YYYY')}`;
 }
 
 
-function formatRowTime(event) {
-  if (event.allDay) return 'All day';
-  const start = dayjs(event.start);
-  const end = dayjs(event.end);
+function formatRowTime(event, lang, allDayText) {
+  if (event.allDay) return allDayText;
+  const start = dayjs(event.start).locale(lang);
+  const end = dayjs(event.end).locale(lang);
   if (!event.end || end.isSame(start)) return start.format('HH:mm');
   if (start.isSame(end, 'day')) return `${start.format('HH:mm')} – ${end.format('HH:mm')}`;
   return `${start.format('HH:mm')} – ${end.format('D MMM HH:mm')}`;
@@ -99,6 +106,7 @@ function AgendaView({
   refreshKey, focusDate, onSelectEvent, onPickTag, onChanged, onError,
 }) {
   const navigate = useNavigate();
+  const { lang, t } = useI18n();
   const [range, setRange] = useState(readRange);
   const [anchor, setAnchor] = useState(() => (focusDate ? dayjs(focusDate).startOf('day') : dayjs().startOf('day')));
   const [events, setEvents] = useState([]);
@@ -170,40 +178,40 @@ function AgendaView({
     <div className="agenda">
       <div className="agenda-toolbar">
         <div className="agenda-nav">
-          <button type="button" className="btn btn-ghost btn-compact" onClick={() => step(-1)} aria-label="Previous">‹</button>
-          <button type="button" className="btn btn-ghost btn-compact" onClick={() => step(1)} aria-label="Next">›</button>
-          <button type="button" className="btn btn-ghost btn-compact" onClick={() => setAnchor(dayjs().startOf('day'))}>Today</button>
+          <button type="button" className="btn btn-ghost btn-compact" onClick={() => step(-1)} aria-label={t('agenda.previous')}>‹</button>
+          <button type="button" className="btn btn-ghost btn-compact" onClick={() => step(1)} aria-label={t('agenda.next')}>›</button>
+          <button type="button" className="btn btn-ghost btn-compact" onClick={() => setAnchor(dayjs().startOf('day'))}>{t('common.today')}</button>
         </div>
-        <h2 className="agenda-title">{formatHeader(from, to, range)}</h2>
-        <div className="segmented" role="group" aria-label="Agenda range">
-          {RANGES.map((r) => (
+        <h2 className="agenda-title">{formatHeader(from, to, range, lang)}</h2>
+        <div className="segmented" role="group" aria-label={t('agenda.range')}>
+          {RANGES.map(([r, labelKey]) => (
             <button
               key={r}
               type="button"
               className={range === r ? 'active' : ''}
               onClick={() => setRange(r)}
             >
-              {r[0].toUpperCase() + r.slice(1)}
+              {t(labelKey)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="agenda-body">
-        {loading && <p className="muted agenda-empty">Loading...</p>}
+        {loading && <p className="muted agenda-empty">{t('common.loading')}</p>}
         {!loading && groups.length === 0 && (
           <div className="agenda-empty">
-            <p className="muted">No events in this period.</p>
+            <p className="muted">{t('agenda.empty')}</p>
             <button type="button" className="btn btn-ghost" onClick={() => navigate(`/events/new?start=${from.toISOString()}`)}>
-              + Add event
+              {t('agenda.addEvent')}
             </button>
           </div>
         )}
         {!loading && groups.map(([dayKey, items]) => (
           <section key={dayKey} className="agenda-day">
             <h3 className={`agenda-day-head${dayKey === todayKey ? ' is-today' : ''}`}>
-              <span>{dayjs(dayKey).format('ddd, D MMMM YYYY')}</span>
-              {dayKey === todayKey && <span className="today-pill">Today</span>}
+              <span>{dayjs(dayKey).locale(lang).format('ddd, D MMMM YYYY')}</span>
+              {dayKey === todayKey && <span className="today-pill">{t('common.today')}</span>}
             </h3>
             <ul className="agenda-list">
               {items.map((ev) => {
@@ -217,7 +225,7 @@ function AgendaView({
                       onClick={() => onSelectEvent(ev)}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(ev); } }}
                     >
-                      <span className="agenda-time">{formatRowTime(ev)}</span>
+                      <span className="agenda-time">{formatRowTime(ev, lang, t('common.allDay'))}</span>
                       <span className="cal-dot" style={{ background: ev.color }} />
                       {ev.type === 'task' && canEdit && (
                         <input
@@ -225,19 +233,19 @@ function AgendaView({
                           checked={!!ev.done}
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) => toggleTask(e, ev)}
-                          aria-label={`Mark "${ev.title}" as done`}
+                          aria-label={t('agenda.markDone', { title: ev.title })}
                         />
                       )}
                       <span className="agenda-item-title">{ev.title}</span>
                       <span className="agenda-meta">
-                        <span className={`type-badge type-${ev.type}`}>{TYPE_NAMES[ev.type] || ev.type}</span>
+                        <span className={`type-badge type-${ev.type}`}>{TYPE_KEYS[ev.type] ? t(TYPE_KEYS[ev.type]) : ev.type}</span>
                         {ev.tag && (
                           onPickTag ? (
                             <button
                               type="button"
                               className="tag tag-btn"
                               onClick={(e) => { e.stopPropagation(); onPickTag(ev.tag); }}
-                              title={`Filter by #${ev.tag}`}
+                              title={t('agenda.filterBy', { tag: ev.tag })}
                             >
                               #{ev.tag}
                             </button>

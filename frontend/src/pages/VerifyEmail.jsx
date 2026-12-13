@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { verifyEmail, resendVerification } from '../api/auth';
 import { errorText } from '../api/client';
+import { useI18n } from '../i18n/LanguageContext';
 
 
 function VerifyEmail() {
   const { token } = useParams();
+  const { t } = useI18n();
   const lastToken = useRef(null);
   const [state, setState] = useState('loading');
   const [message, setMessage] = useState('');
@@ -19,9 +21,9 @@ function VerifyEmail() {
     setState('loading');
     setMessage('');
     verifyEmail(token)
-      .then((data) => {
+      .then(() => {
         setState('success');
-        setMessage(data.message || 'Email confirmed! You can now log in.');
+        setMessage('');
       })
       .catch((err) => {
         setState('error');
@@ -38,7 +40,7 @@ function VerifyEmail() {
       const data = await resendVerification(email.trim());
       setResendInfo({
         type: data.emailSent ? 'ok' : 'error',
-        text: data.emailSent ? 'Confirmation email sent. Please check your inbox.' : 'Could not send email. Please try again later.',
+        text: data.emailSent ? t('auth.resendInbox') : t('auth.emailFailed'),
       });
     }
     catch (err) {
@@ -51,12 +53,12 @@ function VerifyEmail() {
 
   return (
     <section className="auth-card">
-      <h1>Email confirmation</h1>
-      {state === 'loading' && <p>Confirming your email...</p>}
+      <h1>{t('auth.verifyTitle')}</h1>
+      {state === 'loading' && <p>{t('auth.verifying')}</p>}
       {state === 'success' && (
         <div className="form">
-          <p className="form-success" role="status">{message}</p>
-          <Link to="/login" className="btn btn-full verify-link">Log in</Link>
+          <p className="form-success" role="status">{t('auth.verifiedDefault')}</p>
+          <Link to="/login" className="btn btn-full verify-link">{t('nav.login')}</Link>
         </div>
       )}
       {state === 'error' && (
@@ -64,7 +66,7 @@ function VerifyEmail() {
           <p className="form-error" role="alert">{message}</p>
           <form onSubmit={onResend} className="form" noValidate>
             <label className="field">
-              <span>Need a new link? Enter your email</span>
+              <span>{t('auth.needNewLink')}</span>
               <input
                 type="email"
                 value={email}
@@ -79,11 +81,11 @@ function VerifyEmail() {
               </p>
             )}
             <button type="submit" className="btn btn-full" disabled={resending || !email.trim()}>
-              {resending ? 'Sending...' : 'Resend confirmation email'}
+              {resending ? t('common.sending') : t('auth.resendEmail')}
             </button>
           </form>
           <p className="auth-switch">
-            <Link to="/login">Back to login</Link>
+            <Link to="/login">{t('auth.backToLogin')}</Link>
           </p>
         </div>
       )}

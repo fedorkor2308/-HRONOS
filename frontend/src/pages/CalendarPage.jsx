@@ -7,11 +7,13 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import enGbLocale from '@fullcalendar/core/locales/en-gb';
+import ukLocale from '@fullcalendar/core/locales/uk';
 import { getEvents, getEventTags, updateEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, localDate } from '../utils/dates';
 import { normalizeTag } from '../utils/tags';
+import { useI18n } from '../i18n/LanguageContext';
 import CalendarSidebar from '../components/CalendarSidebar';
 import QuickCreate from '../components/QuickCreate';
 import EventPreview from '../components/EventPreview';
@@ -61,6 +63,7 @@ function CalendarPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const { lang, t } = useI18n();
   const calendarRef = useRef(null);   // gives access to the fullcalendar api (refetch, gotoDate...)
   const { user } = useSelector((state) => state.auth);
   const { items: calendars } = useSelector((state) => state.calendars);
@@ -199,11 +202,11 @@ function CalendarPage() {
     <div className="calendar-page">
       <div className="calendar-top">
         <SearchBar onPick={goToEvent} />
-        <div className="segmented" role="group" aria-label="Display mode">
-          <button type="button" className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>Calendar</button>
-          <button type="button" className={mode === 'agenda' ? 'active' : ''} onClick={() => setMode('agenda')}>Agenda</button>
+        <div className="segmented" role="group" aria-label={t('calendar.displayMode')}>
+          <button type="button" className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>{t('calendar.modeCalendar')}</button>
+          <button type="button" className={mode === 'agenda' ? 'active' : ''} onClick={() => setMode('agenda')}>{t('calendar.modeAgenda')}</button>
         </div>
-        <button type="button" className="btn" onClick={() => navigate('/events/new')}>+ New event</button>
+        <button type="button" className="btn" onClick={() => navigate('/events/new')}>{t('calendar.newEvent')}</button>
       </div>
 
       {notice && <p className="notice" onClick={() => setNotice('')}>{notice}</p>}
@@ -247,19 +250,25 @@ function CalendarPage() {
             <FullCalendar
               ref={calendarRef}
               plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin]}
-              locale={enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
+              locale={lang === 'uk' ? ukLocale : enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
               initialView={initialFcView}
               initialDate={location.state?.date}
               headerToolbar={isSmall
                 ? { left: 'prev,next', center: 'title', right: 'today' }
                 : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,timeGridDay' }}
               footerToolbar={isSmall ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,multiMonthYear' } : undefined}
-              buttonText={{ today: 'Today', year: 'Year', month: 'Month', week: 'Week', day: 'Day' }}
+              buttonText={{
+                today: t('common.today'),
+                year: t('calendar.year'),
+                month: t('calendar.month'),
+                week: t('calendar.week'),
+                day: t('calendar.day'),
+              }}
               height="100%"
               firstDay={1}
               weekNumbers
               weekNumberCalculation="ISO"
-              weekText="W"
+              weekText={t('calendar.weekPrefix')}
               nowIndicator
               navLinks
               navLinkDayClick="timeGridDay"

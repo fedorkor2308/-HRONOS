@@ -4,11 +4,13 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { loginUser, clearAuthError } from '../store/authSlice';
 import { resendVerification } from '../api/auth';
 import { errorText } from '../api/client';
+import { useI18n } from '../i18n/LanguageContext';
 
 
 function Login() {
   const dispatch = useDispatch();
   const location = useLocation();
+  const { t } = useI18n();
   const { token, status, error, unverifiedEmail } = useSelector((state) => state.auth);
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [resending, setResending] = useState(false);
@@ -41,7 +43,7 @@ function Login() {
       const data = await resendVerification(unverifiedEmail);
       setResendInfo({
         type: data.emailSent ? 'ok' : 'error',
-        text: data.emailSent ? `Confirmation email sent to ${unverifiedEmail}.` : 'Could not send email. Please try again later.',
+        text: data.emailSent ? t('auth.resendSentTo', { email: unverifiedEmail }) : t('auth.emailFailed'),
       });
     }
     catch (err) {
@@ -54,20 +56,20 @@ function Login() {
 
   return (
     <section className="auth-card">
-      <h1>Log in</h1>
+      <h1>{t('auth.loginTitle')}</h1>
       <form onSubmit={onSubmit} className="form" noValidate>
         <label className="field">
-          <span>Login or email</span>
+          <span>{t('auth.identifier')}</span>
           <input name="identifier" value={form.identifier} onChange={onChange} autoComplete="username" required />
         </label>
         <label className="field">
-          <span>Password</span>
+          <span>{t('auth.password')}</span>
           <input name="password" type="password" value={form.password} onChange={onChange} autoComplete="current-password" required />
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
         {unverifiedEmail && (
           <button type="button" className="btn btn-ghost btn-full" onClick={onResend} disabled={resending}>
-            {resending ? 'Sending...' : 'Resend confirmation email'}
+            {resending ? t('common.sending') : t('auth.resendEmail')}
           </button>
         )}
         {resendInfo && (
@@ -76,11 +78,11 @@ function Login() {
           </p>
         )}
         <button type="submit" className="btn btn-full" disabled={status === 'loading' || !form.identifier || !form.password}>
-          {status === 'loading' ? 'Logging in...' : 'Log in'}
+          {status === 'loading' ? t('auth.loggingIn') : t('nav.login')}
         </button>
       </form>
       <p className="auth-switch">
-        No account? <Link to="/register" state={location.state}>Sign up</Link>
+        {t('auth.noAccount')} <Link to="/register" state={location.state}>{t('nav.signup')}</Link>
       </p>
     </section>
   );
