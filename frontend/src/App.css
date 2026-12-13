@@ -36,6 +36,36 @@
   text-decoration: none;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.header-link {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.header-link:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.header-link.active {
+  background: var(--badge-arrangement);
+  color: var(--primary);
+}
+
 .header-nav {
   display: flex;
   align-items: center;

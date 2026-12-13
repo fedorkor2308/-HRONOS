@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import VerifyEmail from './pages/VerifyEmail';
 import CalendarPage from './pages/CalendarPage';
+import TasksPage from './pages/TasksPage';
 import EventEditor from './pages/EventEditor';
 import CalendarSettings from './pages/CalendarSettings';
 import InvitationPage from './pages/InvitationPage';
@@ -41,6 +42,7 @@ function App() {
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<CalendarPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
           <Route path="/events/new" element={<EventEditor />} />
           <Route path="/events/:id/edit" element={<EventEditor />} />
           <Route path="/calendars/:id" element={<CalendarSettings />} />
