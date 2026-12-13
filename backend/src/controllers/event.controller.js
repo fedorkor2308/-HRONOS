@@ -36,6 +36,12 @@ function listParam(value) {   // "a,b,c" -> ['a', 'b', 'c'], empty -> null
 }
 
 
+function normalizeTag(value) {
+    if (typeof value !== 'string') return '';
+    return value.trim().replace(/^#+/, '').trim().toLowerCase();
+}
+
+
 // GET /api/events?from=&to=&calendars=id1,id2&types=task,reminder&tag=work&q=exam
 // from/to: required for the calendar views, optional when searching with q
 // calendars: which calendars to show, default = all my calendars that are not hidden
@@ -76,7 +82,8 @@ async function getEvents(req, res, next) {
             }
             filter.type = { $in: types };
         }
-        if (typeof tag === 'string' && tag.trim()) filter.tag = tag.trim().toLowerCase();
+        const cleanTag = normalizeTag(tag);
+        if (cleanTag) filter.tag = cleanTag;
         if (search) filter.title = { $regex: escapeRegex(search), $options: 'i' };   // "meet" finds "Team meeting"
 
         let query = Event.find(filter).populate('creator', 'login fullName').sort({ start: 1 });
@@ -359,8 +366,9 @@ async function getMyTasks(req, res, next) {
             filter.priority = priority;
         }
 
-        if (typeof tag === 'string' && tag.trim()) {
-            filter.tag = tag.trim().toLowerCase();
+        const cleanTag = normalizeTag(tag);
+        if (cleanTag) {
+            filter.tag = cleanTag;
         }
         if (mine === 'true') {
             filter.creator = req.user.id;
@@ -387,7 +395,21 @@ async function getMyTasks(req, res, next) {
 }
 
 
+async function getEventTags(req, res, next) {
+    try {
+        const memberships = await CalendarMember.find({ user: req.user.id }, 'calendar');
+        const calendarIds = memberships.map(m => m.calendar);
+        const tags = await Event.distinct('tag', {
+            calendar: { $in: calendarIds },
+            tag: { $nin: [null, ''] },
+        });
+        res.json(tags.filter(Boolean).sort((a, b) => a.localeCompare(b)));
+    }
+    catch (err) { next(err); }
+}
+
+
 export {
-    getEvents, getMyTasks, createEvent, getEvent, updateEvent, deleteEvent,
+    getEvents, getMyTasks, getEventTags, createEvent, getEvent, updateEvent, deleteEvent,
     shareEvent, unshareEvent, emailSharedEvent, getSharedEvent, copySharedEvent,
 };
