@@ -5,11 +5,12 @@ import { getSharedEvent, copySharedEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { formatEventTime } from '../utils/dates';
+import { useI18n } from '../i18n/LanguageContext';
 import EventChat from '../components/EventChat';
 import './CalendarPage.css';
 
 
-const TYPE_NAMES = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task' };
+const TYPE_KEYS = { arrangement: 'type.arrangement', reminder: 'type.reminder', task: 'type.task' };
 
 
 function SharedEventPage() {
@@ -17,6 +18,7 @@ function SharedEventPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { lang, t } = useI18n();
   const { token: authToken } = useSelector((state) => state.auth);
   const { items } = useSelector((state) => state.calendars);
   const calendars = realCalendars(items);
@@ -55,7 +57,7 @@ function SharedEventPage() {
       navigate('/', {
         state: {
           date: saved.start,
-          notice: `Event "${saved.title}" added to your calendar.`,
+          notice: t('shared.addedNotice', { title: saved.title }),
         },
       });
     }
@@ -68,8 +70,8 @@ function SharedEventPage() {
   if (!event) {
     return (
       <section className="shared-card">
-        {error ? <p className="form-error" role="alert">{error}</p> : <p>Loading...</p>}
-        <p className="auth-switch"><Link to="/">Go to Chronos</Link></p>
+        {error ? <p className="form-error" role="alert">{error}</p> : <p>{t('common.loading')}</p>}
+        <p className="auth-switch"><Link to="/">{t('common.goToChronos')}</Link></p>
       </section>
     );
   }
@@ -79,20 +81,20 @@ function SharedEventPage() {
       <div className="preview">
         <p>
           <span className="cal-dot" style={{ background: event.color }} />
-          <span className={`type-badge type-${event.type}`}>{TYPE_NAMES[event.type] || event.type}</span>
+          <span className={`type-badge type-${event.type}`}>{TYPE_KEYS[event.type] ? t(TYPE_KEYS[event.type]) : event.type}</span>
           {event.tag && <span className="tag">#{event.tag}</span>}
         </p>
         <h1>{event.title}</h1>
-        <p className="preview-time">{formatEventTime(event)}</p>
+        <p className="preview-time">{formatEventTime(event, lang)}</p>
 
-        {event.location && <p><b>Where:</b> {event.location}</p>}
+        {event.location && <p><b>{t('preview.where')}</b> {event.location}</p>}
         {event.type === 'task' && (
-          <p><b>Priority:</b> {event.priority}</p>
+          <p><b>{t('preview.priority')}</b> {t(`priority.${event.priority}`)}</p>
         )}
         {event.description && <p className="preview-desc">{event.description}</p>}
         {event.creator && (
           <p className="muted">
-            Shared by {event.creator.fullName || event.creator.login}
+            {t('shared.sharedBy', { name: event.creator.fullName || event.creator.login })}
             {event.calendar?.name ? ` · ${event.calendar.name}` : ''}
           </p>
         )}
@@ -102,10 +104,10 @@ function SharedEventPage() {
 
       {!authToken ? (
         <div className="shared-actions">
-          <p className="muted">Log in or create an account to save this event to your calendar and join the chat.</p>
+          <p className="muted">{t('shared.loginHint')}</p>
           <div className="modal-actions">
-            <Link to="/login" state={{ from: location.pathname }} className="btn btn-ghost">Log in</Link>
-            <Link to="/register" state={{ from: location.pathname }} className="btn">Sign up</Link>
+            <Link to="/login" state={{ from: location.pathname }} className="btn btn-ghost">{t('nav.login')}</Link>
+            <Link to="/register" state={{ from: location.pathname }} className="btn">{t('nav.signup')}</Link>
           </div>
         </div>
       ) : (
@@ -114,14 +116,14 @@ function SharedEventPage() {
           <form className="form shared-actions" onSubmit={onAdd}>
             {calendars.length > 0 && (
               <label className="field">
-                <span>Save to calendar</span>
+                <span>{t('shared.saveToCalendar')}</span>
                 <select value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
                   {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                 </select>
               </label>
             )}
             <button type="submit" className="btn btn-full" disabled={saving}>
-              {saving ? 'Adding...' : 'Add to my calendar'}
+              {saving ? t('common.adding') : t('shared.addToMyCalendar')}
             </button>
           </form>
         </>
