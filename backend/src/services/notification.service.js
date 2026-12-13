@@ -20,10 +20,11 @@ function formatTime(event, timezone) {
 
 async function sendReminder(event) {
     const [user, calendar] = await Promise.all([
-        User.findById(event.creator, 'email login timezone'),
+        User.findById(event.creator, 'email login timezone emailNotifications'),
         Calendar.findById(event.calendar, 'name'),
     ]);
-    if (!user || !calendar) return;   // user or calendar deleted in the meantime
+    if (!user || !calendar) return false;   // user or calendar deleted in the meantime
+    if (user.emailNotifications === false) return false;
     const when = formatTime(event, user.timezone);
     await trySendEmail({
         to: user.email,
@@ -35,6 +36,7 @@ async function sendReminder(event) {
                ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
                <p>Calendar: ${escapeHtml(calendar.name)}</p>`,
     });
+    return true;
 }
 
 
@@ -51,8 +53,8 @@ async function checkDue() {
                 { sort: { notifyAt: 1 } },
             );
             if (!event) break;   // nothing more is due
-            await sendReminder(event);
-            console.log(`Reminder sent: "${event.title}" (${event._id})`);
+            const sent = await sendReminder(event);
+            if (sent) console.log(`Reminder sent: "${event.title}" (${event._id})`);
         }
     }
     catch (err) { console.error('Notification check failed:', err.message); }   // never crash the server

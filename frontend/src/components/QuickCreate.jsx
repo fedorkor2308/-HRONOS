@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { createEvent } from '../api/events';
 import { errorText } from '../api/client';
@@ -22,6 +23,7 @@ function selectionToTimes({ start, end, allDay }) {
 
 function QuickCreate({ selection, calendars, onClose, onCreated }) {
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
   const main = calendars.find((c) => c.isMyMain);
   const [title, setTitle] = useState('');
   const [type, setType] = useState(selection.allDay ? 'task' : 'arrangement');
@@ -38,7 +40,16 @@ function QuickCreate({ selection, calendars, onClose, onCreated }) {
     setSaving(true);
     try {
       // a reminder created here gets an email at its time; other types have no email unless set in the full editor
-      await createEvent({ type, title: title.trim(), calendar, ...times, notifyBefore: type === 'reminder' ? 0 : null });
+      let notifyBefore = null;
+      if (user?.emailNotifications !== false) {
+        if (user?.defaultNotifyBefore !== null && user?.defaultNotifyBefore !== undefined) {
+          notifyBefore = user.defaultNotifyBefore;
+        }
+        else if (type === 'reminder') {
+          notifyBefore = 0;
+        }
+      }
+      await createEvent({ type, title: title.trim(), calendar, ...times, notifyBefore });
       onCreated();
     }
     catch (err) {

@@ -30,6 +30,7 @@ function isOverdue(task) {
 function TasksPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
   const { items } = useSelector((state) => state.calendars);
   const calendars = realCalendars(items);
 
@@ -99,7 +100,7 @@ function TasksPage() {
     setCreating(true);
     setError('');
     try {
-      await createEvent({
+      const body = {
         type: 'task',
         title: newTitle.trim(),
         calendar: newCalendar,
@@ -107,7 +108,11 @@ function TasksPage() {
         start: allDayIso(newDate),
         end: allDayIso(addDays(newDate, 1)),
         priority: newPriority,
-      });
+      };
+      if (user?.emailNotifications !== false && user?.defaultNotifyBefore !== null && user?.defaultNotifyBefore !== undefined) {
+        body.notifyBefore = user.defaultNotifyBefore;
+      }
+      await createEvent(body);
       setNewTitle('');
       reload();
     }

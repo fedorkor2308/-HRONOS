@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../store/authSlice';
 import { getInitialTheme, applyTheme } from '../utils/theme';
+import NotificationSettingsModal from './NotificationSettingsModal';
 
 
 function Header() {
@@ -10,6 +11,7 @@ function Header() {
   const navigate = useNavigate();
   const { token, user } = useSelector((state) => state.auth);
   const [theme, setTheme] = useState(getInitialTheme);   // function, not getInitialTheme(): runs only on the first render
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   useEffect(() => {   // every time the theme changes: update <html data-theme> and remember it
     applyTheme(theme);
@@ -45,6 +47,15 @@ function Header() {
         </button>
         {token ? (
           <>
+            <button
+              type="button"
+              className={`icon-btn theme-btn${user?.emailNotifications === false ? ' notify-off' : ''}`}
+              onClick={() => setNotifyOpen(true)}
+              aria-label="Email notification settings"
+              title={user?.emailNotifications === false ? 'Email notifications are off' : 'Email notification settings'}
+            >
+              {user?.emailNotifications === false ? '🔕' : '🔔'}
+            </button>
             <span className="header-user">{user ? user.login : '...'}</span>
             <button type="button" className="btn btn-ghost" onClick={onLogout}>Log out</button>
           </>
@@ -55,6 +66,7 @@ function Header() {
           </>
         )}
       </nav>
+      {token && notifyOpen && <NotificationSettingsModal onClose={() => setNotifyOpen(false)} />}
     </header>
   );
 }

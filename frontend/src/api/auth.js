@@ -16,7 +16,10 @@ const login = (identifier, password) => api.post('/auth/login', { identifier, pa
 const getMe = () => api.get('/auth/me').then(r => r.data.user);
 
 
+const updateNotificationSettings = (body) => api.patch('/auth/me/notifications', body).then(r => r.data.user);
+
+
 const logout = () => api.post('/auth/logout').then(r => r.data);
 
 
-export { register, verifyEmail, resendVerification, login, getMe, logout };
+export { register, verifyEmail, resendVerification, login, getMe, updateNotificationSettings, logout };

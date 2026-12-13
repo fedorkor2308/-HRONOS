@@ -7,17 +7,27 @@ import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, toLocalInput, fromLocalInput } from '../utils/dates';
 
 
+function defaultNotifyFor(type, user) {
+  if (user?.emailNotifications === false) return '';
+  if (user?.defaultNotifyBefore !== null && user?.defaultNotifyBefore !== undefined) {
+    return String(user.defaultNotifyBefore);
+  }
+  return type === 'reminder' ? '0' : '';
+}
+
+
 // the form keeps dates as input strings:
 // all-day -> 'YYYY-MM-DD' (end INCLUSIVE, like people think), timed -> 'YYYY-MM-DDTHH:mm' local
-function emptyForm(params, calendarId) {
+function emptyForm(params, calendarId, user) {
   const allDay = params.get('allDay') === 'true';
   const start = params.get('start');
   const end = params.get('end');
+  const type = params.get('type') || 'arrangement';
   const now = new Date();
   now.setMinutes(0, 0, 0);
   now.setHours(now.getHours() + 1);   // default: next full hour
   return {
-    type: params.get('type') || 'arrangement',
+    type,
     title: params.get('title') || '',
     calendar: params.get('calendar') || calendarId || '',
     allDay,
@@ -28,7 +38,7 @@ function emptyForm(params, calendarId) {
     location: '',
     invitees: '',
     remindAt: '',
-    notifyBefore: params.get('type') === 'reminder' ? '0' : '',   // reminders email "at start" by default, others off
+    notifyBefore: defaultNotifyFor(type, user),   // reminders email "at start" by default, others off
     priority: 'medium',
     done: false,
   };
@@ -114,6 +124,7 @@ function EventEditor() {
   const [params] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
   const { items } = useSelector((state) => state.calendars);
   const calendars = realCalendars(items);
 
@@ -128,14 +139,14 @@ function EventEditor() {
 
   useEffect(() => {   // fill the form: from the url (new) or from the api (edit)
     if (isNew) {
-      if (calendars.length && !form) setForm(emptyForm(params, calendars.find((c) => c.isMyMain)?._id));
+      if (calendars.length && user && !form) setForm(emptyForm(params, calendars.find((c) => c.isMyMain)?._id, user));
       return;
     }
     getEvent(id)
       .then((e) => { setForm(fromEvent(e)); setCanEdit(e.canEdit); })
       .catch((err) => setError(errorText(err)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, isNew, calendars.length]);
+  }, [id, isNew, calendars.length, user]);
 
   if (!form) return <p>{error || 'Loading...'}</p>;
 
@@ -248,6 +259,9 @@ function EventEditor() {
             {NOTIFY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
+        {user?.emailNotifications === false && (
+          <p className="muted notify-hint">Email notifications are currently turned off in your notification settings.</p>
+        )}
 
         {form.type === 'arrangement' && (
           <>

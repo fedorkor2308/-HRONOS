@@ -36,6 +36,14 @@ export const fetchMe = createAsyncThunk('auth/me', async (_, { rejectWithValue }
 });
 
 
+export const updateNotifications = createAsyncThunk('auth/updateNotifications', async (body, { rejectWithValue }) => {
+    try {
+        return await authApi.updateNotificationSettings(body);
+    }
+    catch (err) { return rejectWithValue(errorText(err)); }
+});
+
+
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
     try { await authApi.logout(); } catch {}   // even if the call fails, log out locally
     localStorage.removeItem('token');
@@ -92,6 +100,7 @@ const authSlice = createSlice({
             })
             .addCase(fetchMe.fulfilled, (state, action) => { state.user = action.payload; })
             .addCase(fetchMe.rejected, (state) => { state.token = null; state.user = null; })
+            .addCase(updateNotifications.fulfilled, (state, action) => { state.user = action.payload; })
             .addCase(logoutUser.fulfilled, (state) => { state.token = null; state.user = null; });
     },
 });
