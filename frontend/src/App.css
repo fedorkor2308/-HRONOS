@@ -21,17 +21,33 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  background: var(--texture-grain), var(--paper);   /* the top edge of the notebook page */
   position: sticky;   /* stays on top while scrolling */
   top: 0;
   z-index: 10;
 }
 
+/* pencil line under the header, shaken by the svg filter so it isn't perfectly straight
+   the layer is 10px tall on purpose: the filter works only inside the element's box, on a 1.5px box
+   the shifted parts of the line would be cut off and the line would break into dashes */
+.header::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 10px;
+  border-bottom: var(--stroke) solid var(--ink-faint);
+  filter: var(--wobble);
+  pointer-events: none;
+}
+
 .header-logo {
+  font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 2rem;
+  line-height: 1;
   color: var(--text);
   text-decoration: none;
 }
@@ -49,21 +65,36 @@
 }
 
 .header-link {
-  padding: 6px 10px;
-  border-radius: 8px;
+  position: relative;
+  padding: 2px 10px 6px;
   color: var(--muted);
   text-decoration: none;
-  font-weight: 500;
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 .header-link:hover {
-  background: var(--hover);
   color: var(--text);
 }
 
+/* current page: darker text + underlined by hand in blue pencil (not only color: also a shape, for color-blind users) */
 .header-link.active {
-  background: var(--badge-arrangement);
-  color: var(--primary);
+  color: var(--text);
+}
+
+.header-link.active::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 8px;
+  background: var(--pencil-blue);
+  -webkit-mask: var(--shape-underline) no-repeat center / 100% 100%;
+  mask: var(--shape-underline) no-repeat center / 100% 100%;
+  pointer-events: none;
 }
 
 .header-nav {
@@ -106,7 +137,7 @@
 .lang-switch {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-hand);
   overflow: hidden;
   background: var(--surface);
 }
@@ -136,29 +167,51 @@
   color: var(--on-pencil);
 }
 
+/* buttons drawn by hand: uneven corners + a pencil outline on a separate layer (::after),
+   the svg filter shakes only that outline, so the button text stays sharp */
 .btn {
+  position: relative;
   display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid var(--btn-bg);
-  border-radius: var(--radius);
-  background: var(--btn-bg);   /* separate from --primary: in the dark theme links are lighter, but white text needs a darker button */
+  padding: 4px 18px 6px;
+  border: 2px solid transparent;   /* invisible here, but shown in Windows high contrast mode where ::after is hidden */
+  border-radius: var(--radius-hand);
+  background: var(--btn-bg);
   color: var(--on-pencil);
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.15;
   text-decoration: none;
+  text-align: center;
   cursor: pointer;
-  line-height: 1.2;
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-hand-alt);
+  filter: var(--wobble);
+  pointer-events: none;
 }
 
 .btn:hover {
   background: var(--btn-hover);
+  transform: rotate(-0.8deg);   /* a paper button tilts a little under the finger */
+}
+
+.btn:focus-visible {
+  outline-offset: 5px;   /* outside the drawn outline */
 }
 
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
 }
 
 .btn-ghost {
-  border-color: var(--primary);
   background: transparent;
   color: var(--primary);
 }
@@ -169,12 +222,11 @@
 
 .btn-danger {
   background: var(--btn-danger);
-  border-color: var(--btn-danger);
 }
 
 .btn-danger:hover {
   background: var(--btn-danger);
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 
 .btn-full {
@@ -250,13 +302,18 @@
 
 /* ---------- auth pages ---------- */
 
+/* a page in squares with the red margin line on the left; text starts after the margin */
 .auth-card {
   max-width: 440px;
   margin: 32px auto;
-  padding: 28px 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 24px 24px 28px calc(var(--margin-offset) + 14px);
+  background:
+    var(--texture-grain),
+    linear-gradient(90deg, transparent calc(var(--margin-offset) - 1px), var(--margin-line) 0, var(--margin-line) calc(var(--margin-offset) + 1px), transparent 0),
+    var(--texture-squares),
+    var(--paper);
+  box-shadow: var(--shadow-page);
+  border-radius: 3px;
 }
 
 .auth-card h1 {
@@ -276,13 +333,46 @@
 
 /* ---------- small screens ---------- */
 
+/* phones: the header doesn't fit in one row (logo + links + language + theme + bell + user + logout),
+   so the controls move to a second row on the right instead of being cut off */
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 6px 12px;
+  }
+
+  .header-nav {
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .header-user {
+    max-width: 90px;
+  }
+}
+
 @media (max-width: 520px) {
   .field-row {
     flex-direction: column;   /* two password fields under each other on phones */
   }
 
   .auth-card {
+    --margin-offset: 28px;   /* narrower margin on a narrow page */
     margin: 8px auto;
-    padding: 20px 16px;
+    padding: 20px 14px 20px calc(var(--margin-offset) + 10px);
+  }
+}
+
+/* Windows high contrast: drop the drawn decorations, the real (transparent) borders become visible instead */
+@media (forced-colors: active) {
+  .btn::after,
+  .header::after,
+  .header-link.active::after {
+    display: none;
+  }
+
+  .header-link.active {
+    text-decoration: underline;
   }
 }

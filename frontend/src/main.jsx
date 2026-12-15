@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import store from './store';
 import './styles/notebook-tokens.css';   // palette + fonts first, everything else uses them
 import './index.css';
+import './styles/notebook.css';
 import App from './App';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { getInitialTheme, applyTheme } from './utils/theme';

@@ -1,0 +1,39 @@
+/* notebook basics shared by every page: the desk, handwritten headings, the pencil filter holder
+   component styles (App.css, pages/*.css) build on these and on the tokens */
+
+
+body {
+  background: var(--texture-grain), var(--desk);
+}
+
+
+/* the hidden <svg> with the pencil filter (Layout.jsx): must not be display: none,
+   otherwise browsers drop the filter and url(#pencil-wobble) points to nothing */
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+
+/* headings are handwritten; Caveat looks ~25% smaller than a normal font, hence the bigger sizes */
+h1,
+h2,
+h3 {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: var(--hand-xl);
+}
+
+h2 {
+  font-size: var(--hand-lg);
+}
+
+h3 {
+  font-size: var(--hand-md);
+}

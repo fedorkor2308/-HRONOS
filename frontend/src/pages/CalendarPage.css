@@ -15,11 +15,12 @@
 }
 
 .calendar-main {
+  position: relative;   /* holds the spiral binding (step 3) */
   height: calc(100vh - 150px);   /* full screen minus header and search row */
   min-height: 520px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--texture-grain), var(--paper);   /* the notebook page; the calendar grid draws its own squares */
+  box-shadow: var(--shadow-page);
+  border-radius: 3px;
   padding: 12px;
   min-width: 0;   /* without this a wide grid can push the page wider than the screen */
 }
@@ -40,23 +41,23 @@
 /* ---------- sidebar ---------- */
 
 .sidebar {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--texture-grain), var(--texture-squares), var(--paper);   /* a smaller sheet in squares */
+  box-shadow: var(--shadow-page);
+  border-radius: 3px;
   padding: 12px;
 }
 
 .sidebar summary {
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .sidebar h3 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--hand-md);
   color: var(--muted);
-  margin: 16px 0 6px;
+  margin: 14px 0 4px;
 }
 
 .cal-list {
@@ -330,7 +331,7 @@
 
 .modal-head h2 {
   margin: 0 0 8px;
-  font-size: 1.25rem;
+  font-size: var(--hand-lg);
   overflow-wrap: anywhere;   /* very long titles break instead of overflowing */
 }
 
@@ -465,7 +466,7 @@
 
 .agenda-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--hand-lg);
 }
 
 .agenda-body {
@@ -489,7 +490,7 @@
   gap: 8px;
   margin: 0 0 6px;
   padding: 6px 8px;
-  font-size: 0.95rem;
+  font-size: var(--hand-md);
   border-radius: 6px;
   background: var(--hover);
 }
@@ -711,7 +712,7 @@
 
 .chat-head h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--hand-md);
 }
 
 .chat-count {
@@ -858,7 +859,7 @@
 /* ---------- fullcalendar tweaks ---------- */
 
 .fc .fc-toolbar-title {
-  font-size: 1.2rem;
+  font-size: var(--hand-lg);
 }
 
 .fc .fc-button {
@@ -907,7 +908,7 @@
   }
 
   .fc .fc-toolbar-title {
-    font-size: 1rem;
+    font-size: var(--hand-md);
   }
 
   .agenda-row {
