@@ -53,7 +53,7 @@ function InvitationPage() {
 
   return (
     <section className="invite-card">
-      <span className="cal-dot big" style={{ background: invitation.calendar.color }} />
+      <span className="cal-dot big" style={{ '--dot': invitation.calendar.color }} />
       <h1>{invitation.calendar.name}</h1>
       <p>
         {t('invite.invitedText', { inviter: invitation.invitedBy, email: invitation.email })}

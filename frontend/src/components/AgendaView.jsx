@@ -189,6 +189,7 @@ function AgendaView({
               key={r}
               type="button"
               className={range === r ? 'active' : ''}
+              aria-pressed={range === r}   // screen readers: which range is on, not only the color
               onClick={() => setRange(r)}
             >
               {t(labelKey)}
@@ -226,7 +227,7 @@ function AgendaView({
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(ev); } }}
                     >
                       <span className="agenda-time">{formatRowTime(ev, lang, t('common.allDay'))}</span>
-                      <span className="cal-dot" style={{ background: ev.color }} />
+                      <span className="cal-dot" style={{ '--dot': ev.color }} />
                       {ev.type === 'task' && canEdit && (
                         <input
                           type="checkbox"

@@ -80,7 +80,7 @@ function SharedEventPage() {
     <section className="shared-card">
       <div className="preview">
         <p>
-          <span className="cal-dot" style={{ background: event.color }} />
+          <span className="cal-dot" style={{ '--dot': event.color }} />
           <span className={`type-badge type-${event.type}`}>{TYPE_KEYS[event.type] ? t(TYPE_KEYS[event.type]) : event.type}</span>
           {event.tag && <span className="tag">#{event.tag}</span>}
         </p>

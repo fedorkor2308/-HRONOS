@@ -122,7 +122,7 @@ function EventPreview({ event, onClose, onPickTag, onChanged }) {
     <Modal title={full.title} onClose={onClose}>
       <div className="preview">
         <p>
-          <span className="cal-dot" style={{ background: full.color }} />
+          <span className="cal-dot" style={{ '--dot': full.color }} />
           <span className={`type-badge type-${full.type}`}>{TYPE_KEYS[full.type] ? t(TYPE_KEYS[full.type]) : full.type}</span>
           {full.tag && (
             onPickTag ? (

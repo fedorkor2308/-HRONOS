@@ -307,7 +307,7 @@ function TasksPage() {
                       {task.calendarName && (
                         <span className="muted">
                           {' · '}
-                          <span className="cal-dot" style={{ background: task.color }} />
+                          <span className="cal-dot" style={{ '--dot': task.color }} />
                           {task.calendarName}
                         </span>
                       )}

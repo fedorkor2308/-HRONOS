@@ -107,7 +107,7 @@ function CalendarSettings() {
     <section className="settings">
       <Link to="/" className="back-link">← {t('common.backToCalendar')}</Link>
       <h1>
-        <span className="cal-dot big" style={{ background: calendar.color }} />
+        <span className="cal-dot big" style={{ '--dot': calendar.color }} />
         {calendar.name}
         {calendar.isMain && <span className="type-badge">{t('settings.mainBadge')}</span>}
       </h1>
@@ -175,7 +175,7 @@ function CalendarSettings() {
         <ul className="member-list">
           {members.map((m) => (
             <li key={m.user._id}>
-              <span className="cal-dot" style={{ background: m.color }} />
+              <span className="cal-dot" style={{ '--dot': m.color }} />
               <span className="member-name">
                 {m.user.fullName || m.user.login}
                 {m.user._id === user?._id && t('settings.you')}
