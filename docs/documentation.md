@@ -67,6 +67,19 @@ Problems met and how they were solved:
 - All colors are CSS variables; `<html data-theme="dark">` redefines them (including FullCalendar's own `--fc-*` variables).
 - The first visit follows the system setting (`prefers-color-scheme`), the toggle in the header saves the choice in `localStorage`. The theme is applied before React renders, so there is no white flash.
 
+**"Notebook" design** (screenshots and rules for new screens: README, section "Интерфейс")
+
+- The whole look is in CSS. JS changed only where the markup had to change (event content, view tabs, dialog focus), and the backend API is untouched.
+- All colors, fonts, textures and hand-drawn shapes are tokens in `styles/notebook-tokens.css`. The dark "chalkboard" theme only redefines those tokens.
+- Hand-drawn lines are SVG shapes used as `mask-image`, so they take the theme's pencil color. The wobble comes from an SVG filter (`feTurbulence` + `feDisplacementMap`) applied only to decoration layers, never to text.
+- **Problem found while testing:** clicking an empty time slot crashed the page. FullCalendar's temporary selection event has no data of ours, and the new event renderer expected it. Fixed with a separate drawing for that temporary event.
+- **Problem found while testing:** the wobble filter turned a 1.5px line into dashes. A filter works only inside its element's box, so the layer was made 10px tall.
+- **Accessibility:**
+  - text contrast is at least 4.5:1 in both themes;
+  - every drawn mark (circle, tick, strike) also has a shape or text meaning, not color alone, and a plain fallback for Windows high contrast;
+  - dialogs keep and return the focus.
+  - An axe-core check (WCAG 2.1 A/AA) of 15 pages in both themes found 0 violations, after fixing buttons nested in clickable rows and FullCalendar's unlabeled icons.
+
 ---
 
 ## 2. How the program works
