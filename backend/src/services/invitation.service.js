@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import Invitation from '../models/invitation.model.js';
+import Invitation, { INVITE_DAYS } from '../models/invitation.model.js';
 import { trySendEmail, escapeHtml } from '../utils/email.js';
 
 
@@ -14,7 +14,9 @@ async function createOrRenewInvitation({ calendar, email, invitedBy }) {
     if (existing) {
         existing.token = newToken();   // old link stops working
         existing.invitedBy = invitedBy._id;
-        existing.expiresAt = undefined;   // undefined -> default again = now + 7 days
+        // explicit date: undefined would $unset the field (defaults apply only to new docs),
+        // and without expiresAt the TTL index never deletes the invite and the link never expires
+        existing.expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000);
         await existing.save();
         return existing;
     }
