@@ -20,6 +20,7 @@ import EventPreview from '../components/EventPreview';
 import SearchBar from '../components/SearchBar';
 import AgendaView from '../components/AgendaView';
 import NotebookEvent from '../components/NotebookEvent';
+import ViewTabs from '../components/ViewTabs';
 import './CalendarPage.css';
 import '../styles/notebook-calendar.css';   // FullCalendar as a paper planner
 
@@ -88,6 +89,7 @@ function CalendarPage() {
   const [agendaFocusDate, setAgendaFocusDate] = useState(location.state?.date || null);
   const savedFcView = readSaved('calendar.view', isSmall ? 'timeGridDay' : 'timeGridWeek');
   const initialFcView = FC_VIEWS.includes(savedFcView) ? savedFcView : (isSmall ? 'timeGridDay' : 'timeGridWeek');
+  const [fcView, setFcView] = useState(initialFcView);   // which fullcalendar view is open, for the bookmark tabs
 
   useEffect(() => {
     dispatch(fetchCalendars());
@@ -194,6 +196,18 @@ function CalendarPage() {
     setTypes(types.includes(type) ? types.filter((t) => t !== type) : [...types, type]);
   };
 
+  // bookmark tab clicked: 'agenda' = the list mode, anything else = a fullcalendar view
+  const pickView = (view) => {
+    if (view === 'agenda') {
+      setMode('agenda');
+      return;
+    }
+    save('calendar.view', view);   // fullcalendar mounts with this view when coming back from the list
+    setFcView(view);
+    if (mode === 'agenda') setMode('calendar');
+    else calendarRef.current?.getApi().changeView(view);
+  };
+
   const goToEvent = (event) => {   // from search results: jump to the date and open the preview
     const targetDate = event.allDay ? allDayDate(event.start) : event.start;
     if (mode === 'agenda') setAgendaFocusDate(targetDate);
@@ -205,10 +219,6 @@ function CalendarPage() {
     <div className="calendar-page">
       <div className="calendar-top">
         <SearchBar onPick={goToEvent} />
-        <div className="segmented" role="group" aria-label={t('calendar.displayMode')}>
-          <button type="button" className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>{t('calendar.modeCalendar')}</button>
-          <button type="button" className={mode === 'agenda' ? 'active' : ''} onClick={() => setMode('agenda')}>{t('calendar.modeAgenda')}</button>
-        </div>
         <button type="button" className="btn" onClick={() => navigate('/events/new')}>{t('calendar.newEvent')}</button>
       </div>
 
@@ -233,6 +243,7 @@ function CalendarPage() {
         />
 
         <div className="calendar-main">
+          <ViewTabs value={mode === 'agenda' ? 'agenda' : fcView} onChange={pickView} />
           {mode === 'agenda' ? (
             <AgendaView
               calendars={calendars}
@@ -256,17 +267,10 @@ function CalendarPage() {
               locale={lang === 'uk' ? ukLocale : enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
               initialView={initialFcView}
               initialDate={location.state?.date}
-              headerToolbar={isSmall
+              headerToolbar={isSmall   // the view switch is the bookmark tabs (ViewTabs), not toolbar buttons
                 ? { left: 'prev,next', center: 'title', right: 'today' }
-                : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,timeGridDay' }}
-              footerToolbar={isSmall ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,multiMonthYear' } : undefined}
-              buttonText={{
-                today: t('common.today'),
-                year: t('calendar.year'),
-                month: t('calendar.month'),
-                week: t('calendar.week'),
-                day: t('calendar.day'),
-              }}
+                : { left: 'prev,next today', center: 'title', right: '' }}
+              buttonText={{ today: t('common.today') }}
               height="100%"
               firstDay={1}
               weekNumbers
@@ -275,7 +279,7 @@ function CalendarPage() {
               nowIndicator
               navLinks
               navLinkDayClick="timeGridDay"
-              datesSet={(info) => save('calendar.view', info.view.type)}
+              datesSet={(info) => { save('calendar.view', info.view.type); setFcView(info.view.type); }}
               scrollTime="08:00:00"
               slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
               eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
