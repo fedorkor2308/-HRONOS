@@ -53,6 +53,11 @@ const eventSchema = new mongoose.Schema({
     },
     notifyAt: Date,   // calculated in pre validate, the notification job looks for this
     notifiedAt: Date,   // set when the email was sent, so it's never sent twice
+    notifyAttempts: {   // failed sends so far; the job gives up after MAX_ATTEMPTS (notification.service.js)
+        type: Number,
+        default: 0,
+    },
+    notifyRetryAt: Date,   // after a failed send: don't try again before this time
     shareToken: {
         type: String,
         select: false,
@@ -97,6 +102,8 @@ eventSchema.pre('validate', function () {
         // event already started -> mark as done, no email for the past
         // reminder time passed but the event is still ahead (e.g. "meeting in 10 min, remind 15 min before") -> send right away
         this.notifiedAt = this.notifyAt && this.start <= new Date() ? new Date() : undefined;
+        this.notifyAttempts = 0;   // new reminder time = fresh start for the retries
+        this.notifyRetryAt = undefined;
     }
 });
 
