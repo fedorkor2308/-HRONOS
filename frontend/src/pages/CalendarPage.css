@@ -25,12 +25,8 @@
   min-width: 0;   /* without this a wide grid can push the page wider than the screen */
 }
 
-.notice {
+.notice {   /* the look: styles/notebook.css (like .form-success) */
   margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--ok-bg);
-  color: var(--ok);
   cursor: pointer;
 }
 
@@ -117,10 +113,10 @@
   background: none;
 }
 
-.btn-small {
-  padding: 4px 8px;
+.btn-small {   /* Caveat is never smaller than --hand-sm (~18px), otherwise it is hard to read */
+  padding: 1px 10px 3px;
   margin-top: 6px;
-  font-size: 0.9rem;
+  font-size: var(--hand-sm);
 }
 
 /* ---------- type badges and tags ---------- */
@@ -330,11 +326,11 @@
   white-space: pre-wrap;   /* keeps line breaks the user typed */
 }
 
-.share-box {
+.share-box {   /* a cut-out coupon: dashed pencil edge */
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: var(--stroke) dashed var(--ink-soft);
+  border-radius: 3px 8px 4px 7px / 7px 3px 8px 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -348,20 +344,12 @@
 .share-row input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
 }
 
-.shared-card {
-  max-width: 480px;
+.shared-card {   /* a notebook sheet with the red margin (styles/notebook.css) */
+  max-width: 520px;
   margin: 32px auto;
-  padding: 28px 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 28px 24px 28px calc(var(--margin-offset) + 14px);
 }
 
 .shared-card h1 {
@@ -372,7 +360,7 @@
 .shared-actions {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: var(--stroke) solid var(--ink-faint);
 }
 
 .segmented {
@@ -407,8 +395,8 @@
 }
 
 .btn-compact {
-  padding: 6px 10px;
-  font-size: 0.9rem;
+  padding: 1px 12px 3px;
+  font-size: var(--hand-sm);
 }
 
 .agenda {
@@ -566,8 +554,13 @@
     text-decoration: line-through;
   }
 
+  .overdue-badge {
+    border: 1px solid CanvasText;   /* the drawn circle is hidden: a plain frame instead */
+  }
+
   .agenda-item.is-done .agenda-item-title::after,
   .task-row.is-done .task-title::after,
+  .overdue-badge::after,
   .agenda-day-head::after,
   .today-pill::after {
     display: none;
@@ -602,30 +595,23 @@
   margin: 0;
 }
 
+/* quick add = a sticky note on the page (the same paper as the dialogs, not turned: it holds inputs) */
 .tasks-quick {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  margin-bottom: 16px;
+  padding: 14px 12px 12px;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 6%, transparent), transparent 14px),
+    var(--texture-grain),
+    var(--sticky);
+  border-radius: 2px 2px 4px 20px / 2px 2px 4px 12px;
+  box-shadow: var(--shadow-sticky);
 }
 
 .tasks-quick input[type="text"] {
   flex: 1 1 200px;
-}
-
-.tasks-quick input,
-.tasks-quick select,
-.tasks-filters input[type="text"],
-.tasks-filters select {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
 }
 
 .tasks-filters {
@@ -640,11 +626,10 @@
   width: 130px;
 }
 
+/* the list is a notebook page: the checkboxes stand in the margin left of the red line,
+   the handwritten titles start after it */
 .tasks-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px 12px;
+  padding: 4px 12px 4px 0;
 }
 
 .task-list {
@@ -654,11 +639,21 @@
 }
 
 .task-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--margin-offset) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--border);
+  column-gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.task-row > input[type="checkbox"] {
+  justify-self: center;
+  font-size: 1.15rem;   /* a bigger box (the size is in em): easier to hit with a finger */
+}
+
+.task-row .task-main {
+  padding-left: 6px;
 }
 
 .task-row:last-child {
@@ -679,7 +674,10 @@
 }
 
 .task-title {
-  font-weight: 500;
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;   /* = --line of the hand strike for done tasks */
   overflow-wrap: anywhere;
 }
 
@@ -693,16 +691,16 @@
   font-weight: 500;
 }
 
-.priority-badge,
-.overdue-badge {
+.priority-badge {   /* marked with a highlighter, like the type badges */
   font-size: 0.75rem;
-  padding: 2px 7px;
-  border-radius: 999px;
+  padding: 1px 8px;
+  border-radius: 3px 9px 4px 10px / 9px 3px 10px 4px;
 }
 
 .priority-high {
   background: var(--error-bg);
   color: var(--danger);
+  font-weight: 600;
 }
 
 .priority-medium {
@@ -713,10 +711,23 @@
   background: var(--badge-task);
 }
 
+/* "overdue" circled in red pencil: the same sign as "today" and holidays */
 .overdue-badge {
-  background: var(--error-bg);
+  position: relative;
+  padding: 1px 10px 2px;
   color: var(--danger);
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.overdue-badge::after {
+  content: '';
+  position: absolute;
+  inset: -3px -2px;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
 }
 
 .event-chat {
@@ -758,11 +769,11 @@
   text-align: center;
 }
 
-.chat-msg {
+.chat-msg {   /* little notes passed around: uneven corners */
   align-self: flex-start;
   max-width: 85%;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 3px 12px 5px 10px / 10px 4px 12px 5px;
   background: var(--hover);
 }
 
@@ -815,22 +826,15 @@
 .chat-form input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
 }
 
 /* ---------- event editor page ---------- */
 
+/* the form is written on a notebook sheet with the red margin (styles/notebook.css) */
 .editor {
   max-width: 640px;
   margin: 0 auto;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 24px 24px 28px calc(var(--margin-offset) + 14px);
 }
 
 .editor h1 {
@@ -858,20 +862,42 @@
   margin-bottom: 4px;
 }
 
+/* the type is chosen like a bookmark tab: three boxes drawn by hand,
+   the chosen one is colored in with its type's highlighter, outlined thicker and bold (not only color) */
 .type-switch label {
   flex: 1;
   text-align: center;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 3px 8px 5px;
+  border: var(--stroke) solid var(--ink-soft);
+  border-radius: var(--radius-hand);
+  background: var(--paper);
+  color: var(--muted);
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
   cursor: pointer;
 }
 
+.type-switch label:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
 .type-switch label.active {
-  border-color: var(--primary);
-  background: var(--wash-blue);
-  color: var(--primary);
-  font-weight: 600;
+  border: var(--stroke-bold) solid var(--ink);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.type-switch label.active.type-opt-arrangement { background: var(--badge-arrangement); }
+.type-switch label.active.type-opt-reminder { background: var(--badge-reminder); }
+.type-switch label.active.type-opt-task { background: var(--badge-task); }
+
+/* the radio itself is invisible, so its keyboard focus is shown on the box */
+.type-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
 .type-switch input {
@@ -912,7 +938,21 @@
   }
 
   .editor {
-    padding: 16px;
+    padding: 16px 12px 18px calc(var(--margin-offset) + 10px);
+  }
+
+  .shared-card {
+    margin: 8px auto;
+    padding: 20px 14px 20px calc(var(--margin-offset) + 10px);
+  }
+
+  .type-switch {
+    gap: 6px;
+  }
+
+  .type-switch label {
+    padding: 3px 4px 5px;
+    font-size: var(--hand-sm);
   }
 
   .agenda-row {

@@ -254,21 +254,15 @@
   color: var(--muted);
 }
 
-.field input,
-.field select,
+/* the look of inputs is shared (styles/notebook.css); a description is written on ruled lines,
+   the lines scroll together with the text (background-attachment: local) */
 .field textarea {
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: -1px;
+  padding: 4px 12px 8px;
+  line-height: 24px;
+  background:
+    linear-gradient(transparent 23px, var(--grid-line) 0) 0 4px / 100% 24px local,
+    var(--paper);
+  resize: vertical;
 }
 
 .field-row {
@@ -276,21 +270,13 @@
   gap: 12px;
 }
 
-.form-error {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--error-bg);
-  color: var(--danger);
+/* a checkbox next to a field ("Done" next to "Priority"): on the field's line, not on its label's */
+.field-row > .check {
+  align-self: flex-end;
+  min-height: 38px;   /* = the height of a field */
 }
 
-.form-success {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--ok-bg);
-  color: var(--ok);
-}
+/* .form-error / .form-success: styles/notebook.css */
 
 .verify-actions {
   margin-top: 16px;
@@ -302,18 +288,11 @@
 
 /* ---------- auth pages ---------- */
 
-/* a page in squares with the red margin line on the left; text starts after the margin */
+/* a notebook sheet with the red margin (styles/notebook.css); text starts after the margin */
 .auth-card {
   max-width: 440px;
   margin: 32px auto;
   padding: 24px 24px 28px calc(var(--margin-offset) + 14px);
-  background:
-    var(--texture-grain),
-    linear-gradient(90deg, transparent calc(var(--margin-offset) - 1px), var(--margin-line) 0, var(--margin-line) calc(var(--margin-offset) + 1px), transparent 0),
-    var(--texture-squares),
-    var(--paper);
-  box-shadow: var(--shadow-page);
-  border-radius: 3px;
 }
 
 .auth-card h1 {
@@ -326,9 +305,35 @@
   color: var(--muted);
 }
 
+/* 404: a sheet with a big handwritten number circled in red */
 .empty-page {
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 32px 20px 36px calc(var(--margin-offset) + 14px);
   text-align: center;
-  padding: 48px 0;
+}
+
+.empty-page h1 {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 28px 8px;
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
+.empty-page h1::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.empty-page p {
+  margin: 0 0 20px;
 }
 
 /* ---------- small screens ---------- */
@@ -358,7 +363,6 @@
   }
 
   .auth-card {
-    --margin-offset: 28px;   /* narrower margin on a narrow page */
     margin: 8px auto;
     padding: 20px 14px 20px calc(var(--margin-offset) + 10px);
   }
@@ -367,6 +371,7 @@
 /* Windows high contrast: drop the drawn decorations, the real (transparent) borders become visible instead */
 @media (forced-colors: active) {
   .btn::after,
+  .empty-page h1::after,
   .header::after,
   .header-link.active::after {
     display: none;

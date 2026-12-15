@@ -200,6 +200,7 @@ function TasksPage() {
               key={value}
               type="button"
               className={status === value ? 'active' : ''}
+              aria-pressed={status === value}
               onClick={() => setStatus(value)}
             >
               {t(labelKey)}
