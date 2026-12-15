@@ -19,6 +19,7 @@ import QuickCreate from '../components/QuickCreate';
 import EventPreview from '../components/EventPreview';
 import SearchBar from '../components/SearchBar';
 import AgendaView from '../components/AgendaView';
+import NotebookEvent from '../components/NotebookEvent';
 import './CalendarPage.css';
 import '../styles/notebook-calendar.css';   // FullCalendar as a paper planner
 
@@ -28,16 +29,17 @@ const FC_VIEWS = ['multiMonthYear', 'dayGridMonth', 'timeGridWeek', 'timeGridDay
 
 
 // backend event -> the object fullcalendar understands
+// the look (hatching in the calendar color, checkbox, "!") is drawn by NotebookEvent, so fullcalendar's own fill is off
 function toFcEvent(e, userId, roleByCalendar) {
   const canEdit = !e.readOnly && (e.creator?._id === userId || roleByCalendar[e.calendar] === 'owner');
   return {
     id: e._id,
-    title: e.type === 'task' && e.done ? `✓ ${e.title}` : e.title,
+    title: e.title,   // "done" is shown by the drawn checkbox + strike, not by a "✓" in the text
     start: e.allDay ? allDayDate(e.start) : e.start,   // all-day: plain date string, so no timezone shift
     end: e.allDay ? allDayDate(e.end) : e.end,
     allDay: e.allDay,
-    backgroundColor: e.color,
-    borderColor: e.color,
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
     editable: canEdit,   // drag & drop only for events I may change
     durationEditable: canEdit && e.type !== 'reminder',   // a reminder is a moment, it can't be stretched
     classNames: [`ev-${e.type}`, e.done ? 'ev-done' : ''],
@@ -283,6 +285,7 @@ function CalendarPage() {
               selectMirror
               select={onSelect}
               events={loadEvents}
+              eventContent={(arg) => <NotebookEvent arg={arg} />}
               eventClick={onEventClick}
               eventDrop={onEventChange}
               eventResize={onEventChange}

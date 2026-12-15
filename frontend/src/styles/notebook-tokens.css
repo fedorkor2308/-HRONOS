@@ -109,6 +109,7 @@
   --hatch-gap: 6px;
   --hatch-strength: 55%;   /* stripes */
   --wash-strength: 14%;   /* light fill under the stripes */
+  --event-backdrop: 80%;   /* paper behind event text: keeps it >= 6.4:1 over any calendar color (black..white), both themes */
 
   /* paper textures: svg noise = paper grain, two gradients = squares */
   --texture-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.28 0 0 0 0 0.18 0 0 0 0.14 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
@@ -119,6 +120,7 @@
   /* hand-drawn shapes, used as mask-image: the color comes from background-color, so they follow the theme */
   --shape-underline: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path d='M3 8 C 45 3, 85 10, 125 6 S 180 4, 197 7' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>");
   --shape-circle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'><path d='M55 5 C 22 2, 4 15, 5 31 C 6 48, 30 57, 55 56 C 82 55, 96 44, 95 28 C 94 12, 74 3, 42 8' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>");
+  --shape-check: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 13 C 6 14, 8 17, 10 20 C 13 13, 17 7, 22 3' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   --shape-strike: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path d='M2 7 C 50 4, 90 9, 132 6 S 184 5, 198 4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>");
 
   color-scheme: light;

@@ -858,12 +858,7 @@
 
 /* ---------- fullcalendar tweaks ---------- */
 
-/* the notebook look of FullCalendar is in styles/notebook-calendar.css */
-
-.fc .ev-done .fc-event-title {
-  text-decoration: line-through;   /* finished tasks are crossed out */
-  opacity: 0.7;
-}
+/* the notebook look of FullCalendar and of its events is in styles/notebook-calendar.css */
 
 /* ---------- small screens ---------- */
 
