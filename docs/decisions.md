@@ -82,6 +82,28 @@ FullCalendar 6 (MIT, packages `@fullcalendar/react`, `daygrid`, `timegrid`, `mul
 
 Rejected: own grid with Day.js (3–4 extra days, overlapping events and durations are hard to lay out), react-big-calendar (no year view).
 
+## 10. Startup checks
+
+The server refuses to start without `MONGO_URI` or with a weak `JWT_SECRET` (missing, shorter than 32 chars or the example value from `.env.example`). Reason: anyone who knows the secret can sign a token for any user id, and the example value is public in git.
+
+## 11. Rate limits on auth
+
+Own in-memory middleware (`rateLimit.middleware.js`), no extra package. Over the limit: `429` + `Retry-After`.
+
+| Route | Key | Limit |
+|---|---|---|
+| `POST /auth/login` | IP + login/email | 10 per 15 min |
+| `POST /auth/register` | IP | 10 per hour |
+| `POST /auth/resend-verification` | email / IP | 3 / 10 per hour |
+
+Login is limited per IP + account: one attacker can't guess one account's password, and can't lock other users out.
+
+Limits: counters live in one process (reset on restart, not shared between instances). Behind Docker/Colima the backend may see one gateway IP for all clients, so per-IP limits act like global ones. Enough for one container; for several instances the counters would move to Mongo or Redis.
+
+## 12. Email reminder retries
+
+The job marks an event as taken (`notifiedAt`) in the same atomic `findOneAndUpdate`, so two instances never send one reminder twice. If the email fails, the mark is taken back and the next attempt is planned after 1, 5, 15, 60 min (`notifyRetryAt`, `notifyAttempts`); after 5 attempts the job gives up and the reminder stays not sent. Moving the event resets the attempts. Users who turned emails off are skipped without retries.
+
 ## DB scheme
 
 | Collection | Fields | Indexes |
