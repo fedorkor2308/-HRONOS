@@ -46,7 +46,7 @@ function CalendarSidebar({
       <details open={startOpen}>
         <summary>{t('sidebar.title')}</summary>
 
-        <h3>{t('sidebar.myCalendars')}</h3>
+        <h2>{t('sidebar.myCalendars')}</h2>
         <ul className="cal-list">
           {calendars.map((c) => (
             <li key={c._id}>
@@ -87,7 +87,7 @@ function CalendarSidebar({
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdding(true)}>{t('sidebar.newCalendar')}</button>
         )}
 
-        <h3>{t('sidebar.show')}</h3>
+        <h2>{t('sidebar.show')}</h2>
         <ul className="cal-list">
           {allTypes.map((typeKey) => (
             <li key={typeKey}>

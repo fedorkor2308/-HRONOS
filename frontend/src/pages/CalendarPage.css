@@ -50,7 +50,7 @@
   cursor: pointer;
 }
 
-.sidebar h3 {
+.sidebar h2 {   /* h2 under the page h1 (heading order); looks like a small handwritten label */
   font-size: var(--hand-md);
   color: var(--muted);
   margin: 14px 0 4px;
@@ -521,6 +521,23 @@
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+/* the titles in the list and on the tasks page are buttons (they open the event): they look like text */
+button.agenda-item-title,
+button.task-title {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.agenda-item-title:hover,
+button.task-title:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
 }
 
 /* done tasks (the list and the tasks page): crossed out by hand, one stroke per line of the title */

@@ -63,12 +63,33 @@ function save(key, value) {
 }
 
 
+// FullCalendar's own markup has a few accessibility gaps and no options for them, so they are patched here:
+// - the arrow icons in prev/next are role="img" without a name (the button already has a title) -> hidden
+// - "+2 more" is an <a> without href that says aria-expanded -> it is really a button
+// - in the time grid the week number link sits inside a header cell hidden from screen readers
+//   (aria-hidden) but can still get Tab focus -> taken out of Tab; keyboard users switch to the week with the tabs
+function hideFcIcons(root) {
+  root?.querySelectorAll('.fc-icon:not([aria-hidden])').forEach((el) => el.setAttribute('aria-hidden', 'true'));
+}
+
+function moreLinkAsButton({ el }) {
+  el.setAttribute('role', 'button');
+}
+
+function weekNumberOutOfHiddenTab({ el }) {
+  if (!el.closest('[aria-hidden="true"]')) return;
+  const link = el.matches('[tabindex]') ? el : el.querySelector('[tabindex]');
+  link?.setAttribute('tabindex', '-1');
+}
+
+
 function CalendarPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const { lang, t } = useI18n();
   const calendarRef = useRef(null);   // gives access to the fullcalendar api (refetch, gotoDate...)
+  const mainRef = useRef(null);
   const { user } = useSelector((state) => state.auth);
   const { items: calendars } = useSelector((state) => state.calendars);
 
@@ -100,6 +121,7 @@ function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => hideFcIcons(mainRef.current));   // after every render: the toolbar is rebuilt on language / screen size change
   useEffect(() => { save('filter.types', types); }, [types]);
   useEffect(() => { save('filter.holidays', showHolidays); }, [showHolidays]);
   useEffect(() => { save('calendar.mode', mode); }, [mode]);
@@ -217,6 +239,7 @@ function CalendarPage() {
 
   return (
     <div className="calendar-page">
+      <h1 className="visually-hidden">{t('nav.calendar')}</h1>
       <div className="calendar-top">
         <SearchBar onPick={goToEvent} />
         <button type="button" className="btn" onClick={() => navigate('/events/new')}>{t('calendar.newEvent')}</button>
@@ -242,7 +265,7 @@ function CalendarPage() {
           startOpen={!isSmall}
         />
 
-        <div className="calendar-main">
+        <div className="calendar-main" ref={mainRef}>
           <ViewTabs value={mode === 'agenda' ? 'agenda' : fcView} onChange={pickView} />
           {mode === 'agenda' ? (
             <AgendaView
@@ -279,7 +302,9 @@ function CalendarPage() {
               nowIndicator
               navLinks
               navLinkDayClick="timeGridDay"
-              datesSet={(info) => { save('calendar.view', info.view.type); setFcView(info.view.type); }}
+              datesSet={(info) => { save('calendar.view', info.view.type); setFcView(info.view.type); hideFcIcons(mainRef.current); }}
+              moreLinkDidMount={moreLinkAsButton}
+              weekNumberDidMount={weekNumberOutOfHiddenTab}
               scrollTime="08:00:00"
               slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
               eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}

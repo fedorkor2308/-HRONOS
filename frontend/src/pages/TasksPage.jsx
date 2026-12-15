@@ -281,15 +281,11 @@ function TasksPage() {
                     onChange={(e) => toggleDone(e, task)}
                     aria-label={t('agenda.markDone', { title: task.title })}
                   />
-                  <div
-                    className="task-main"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setPreview(task)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPreview(task); } }}
-                  >
+                  {/* mouse: the whole block opens the preview; keyboard / screen readers: the title button
+                      (its click bubbles up here), so the tag button is not nested in another button */}
+                  <div className="task-main" onClick={() => setPreview(task)}>
                     <div className="task-title-line">
-                      <span className="task-title">{task.title}</span>
+                      <button type="button" className="task-title">{task.title}</button>
                       <span className={`priority-badge priority-${task.priority}`}>{t(`priority.${task.priority}`)}</span>
                       {overdue && <span className="overdue-badge">{t('tasks.overdue')}</span>}
                       {task.tag && (

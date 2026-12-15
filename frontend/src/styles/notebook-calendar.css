@@ -30,6 +30,13 @@
 
 /* ---------- handwritten days and numbers ---------- */
 
+/* room above and below the day names for the red circle around today (it is 4px bigger than the text):
+   without it the circle sticks out of FullCalendar's header box, which then becomes a scrollable area */
+.fc .fc-col-header-cell,
+.fc thead .fc-timegrid-axis {
+  padding-block: 4px;
+}
+
 .fc .fc-col-header-cell-cushion {
   position: relative;   /* holds the red circle on today */
   display: inline-block;
