@@ -217,7 +217,7 @@
 .tag-chip.active {
   background: var(--btn-bg);
   border-color: var(--btn-bg);
-  color: #fff;
+  color: var(--on-pencil);
 }
 
 .tasks-quick input.tasks-quick-tag {
@@ -260,7 +260,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-page);
 }
 
 .search-results button {
@@ -307,7 +307,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(20, 24, 35, 0.45);
+  background: var(--overlay);
 }
 
 .modal {
@@ -318,7 +318,7 @@
   padding: 20px;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sticky);
 }
 
 .modal-head {
@@ -434,7 +434,7 @@
 
 .segmented button.active {
   background: var(--btn-bg);
-  color: #fff;
+  color: var(--on-pencil);
 }
 
 .btn-compact {
@@ -503,7 +503,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--btn-bg);
-  color: #fff;
+  color: var(--on-pencil);
 }
 
 .agenda-list {
@@ -844,7 +844,7 @@
 
 .type-switch label.active {
   border-color: var(--primary);
-  background: rgba(79, 107, 237, 0.08);
+  background: var(--wash-blue);
   color: var(--primary);
   font-weight: 600;
 }

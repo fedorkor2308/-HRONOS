@@ -1,0 +1,158 @@
+/* "Notebook" design tokens: paper, pencils, fonts, strokes. The only place where the palette is defined.
+   Components never use raw colors: they use these tokens (or the old names mapped onto them in index.css).
+   Contrast of every text pair was checked against WCAG AA (4.5:1 for text, 3:1 for focus rings and icons). */
+
+
+/* Caveat: handwritten font with cyrillic (incl. Ukrainian і ї є ґ), SIL Open Font License (public/fonts/caveat/OFL.txt)
+   self-hosted, so it also works in docker without internet; one variable file per alphabet, weight 400-700 */
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;   /* show the fallback font at once, swap when Caveat is loaded */
+  src: url('/fonts/caveat/caveat-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/caveat/caveat-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/caveat/caveat-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+
+/* light theme: cream paper on a kraft desk, graphite and colored pencils */
+:root {
+  /* paper and desk */
+  --desk: #e9e2d0;   /* everything around the notebook */
+  --paper: #fbf8ef;   /* notebook pages, cards, inputs */
+  --paper-shade: #f1ecdf;   /* hover, pressed, today wash */
+  --paper-edge: #d8cfba;   /* page edge under the sheet */
+  --grid-line: rgba(64, 110, 160, 0.16);   /* the squares ("клетка") */
+  --grid-size: 24px;
+  --margin-line: rgba(200, 60, 50, 0.55);   /* red margin line on the left of a page */
+  --margin-offset: 48px;
+
+  /* graphite */
+  --ink: #2b2a26;   /* main text, 13.5:1 on paper */
+  --ink-soft: #5e584d;   /* secondary text, 6.6:1 on paper, 5.5:1 on desk */
+  --ink-faint: rgba(43, 42, 38, 0.3);   /* pencil lines and borders: decoration only, never text */
+
+  /* colored pencils (all >= 4.5:1 on paper, so they can be used for text too) */
+  --pencil-blue: #2c5a9e;
+  --pencil-blue-deep: #234a84;
+  --pencil-red: #b8322a;
+  --pencil-green: #2b6e45;
+  --pencil-yellow: #e0b43a;   /* highlighter: backgrounds only */
+  --pencil-orange: #b35a12;
+  --pencil-violet: #6b4c9a;
+  --on-pencil: #ffffff;   /* text on a filled pencil-blue button, 6.9:1 */
+
+  /* soft washes behind badges and messages */
+  --wash-blue: #e3eaf5;
+  --wash-yellow: #fbefc6;
+  --wash-green: #e1efe5;
+  --wash-red: #f8e1de;
+
+  /* sticky notes (modals) */
+  --sticky: #fff1a6;
+  --sticky-tape: rgba(255, 255, 255, 0.6);
+  --sticky-tape-edge: rgba(150, 140, 110, 0.35);
+
+  /* spiral binding */
+  --spiral-metal: #8f8f8a;
+  --spiral-shine: #d6d6d0;
+  --spiral-hole: #cfc6b0;
+
+  /* shadows */
+  --shadow-page: 0 1px 0 var(--paper-edge), 0 2px 0 var(--paper-edge), 0 10px 24px rgba(60, 45, 20, 0.14);
+  --shadow-sticky: 2px 8px 16px rgba(60, 45, 20, 0.25);
+  --overlay: rgba(43, 38, 28, 0.42);   /* behind modals */
+
+  /* focus: always visible, 3:1+ on every surface */
+  --focus-ring: var(--pencil-blue);
+
+  /* fonts: handwriting for headings, days and event titles; a plain font for forms and small text */
+  --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hand-sm: 1.15rem;   /* Caveat is small for its size: never below ~18px, otherwise hard to read */
+  --hand-md: 1.4rem;
+  --hand-lg: 1.9rem;
+  --hand-xl: 2.4rem;
+
+  /* strokes */
+  --stroke: 1.5px;
+  --stroke-bold: 2.5px;
+  --radius-hand: 255px 15px 225px 15px / 15px 225px 15px 255px;   /* uneven corners = a box drawn by hand */
+  --radius-hand-alt: 15px 225px 15px 255px / 255px 15px 225px 15px;
+  --wobble: url(#pencil-wobble);   /* svg filter from Layout.jsx: makes straight lines shake a little */
+
+  /* colored-pencil hatching of events (the color itself comes from the event: --ev-color) */
+  --hatch-angle: -45deg;
+  --hatch-line: 2px;
+  --hatch-gap: 6px;
+  --hatch-strength: 55%;   /* stripes */
+  --wash-strength: 14%;   /* light fill under the stripes */
+
+  color-scheme: light;
+}
+
+
+/* dark theme: a slate "chalkboard" on a dark desk, chalk instead of pencils */
+[data-theme="dark"] {
+  --desk: #1c2220;
+  --paper: #2e3a35;
+  --paper-shade: #36443e;
+  --paper-edge: #141917;
+  --grid-line: rgba(236, 233, 223, 0.07);
+  --margin-line: rgba(243, 149, 141, 0.5);
+
+  --ink: #ece9df;   /* chalk, 9.8:1 on slate */
+  --ink-soft: #b8beb2;   /* 6.2:1 on slate, 8.5:1 on desk */
+  --ink-faint: rgba(236, 233, 223, 0.28);
+
+  --pencil-blue: #9cc2ee;
+  --pencil-blue-deep: #b6d3f3;
+  --pencil-red: #f3958d;
+  --pencil-green: #9fd8ae;
+  --pencil-yellow: #f2d675;
+  --pencil-orange: #f0b071;
+  --pencil-violet: #c8b2ec;
+  --on-pencil: #1c2220;   /* dark text on light chalk-blue buttons, 8.8:1 */
+
+  --wash-blue: #33475a;
+  --wash-yellow: #4b4530;
+  --wash-green: #2f4a3a;
+  --wash-red: #503431;
+
+  --sticky: #4b4530;   /* muted yellow note: a bright one would glare on the dark board */
+  --sticky-tape: rgba(236, 233, 223, 0.18);
+  --sticky-tape-edge: rgba(0, 0, 0, 0.3);
+
+  --spiral-metal: #9a9d97;
+  --spiral-shine: #c9ccc5;
+  --spiral-hole: #141917;
+
+  --shadow-page: 0 1px 0 var(--paper-edge), 0 12px 28px rgba(0, 0, 0, 0.45);
+  --shadow-sticky: 2px 8px 18px rgba(0, 0, 0, 0.5);
+  --overlay: rgba(0, 0, 0, 0.55);
+
+  --focus-ring: var(--pencil-yellow);   /* yellow chalk is easier to spot on the dark board than blue */
+
+  --hatch-strength: 60%;
+  --wash-strength: 20%;
+
+  color-scheme: dark;
+}

@@ -133,7 +133,7 @@
 
 .lang-switch button.active {
   background: var(--btn-bg);
-  color: #fff;
+  color: var(--on-pencil);
 }
 
 .btn {
@@ -142,7 +142,7 @@
   border: 1px solid var(--btn-bg);
   border-radius: var(--radius);
   background: var(--btn-bg);   /* separate from --primary: in the dark theme links are lighter, but white text needs a darker button */
-  color: #fff;
+  color: var(--on-pencil);
   text-decoration: none;
   cursor: pointer;
   line-height: 1.2;
@@ -164,7 +164,7 @@
 }
 
 .btn-ghost:hover {
-  background: rgba(79, 107, 237, 0.08);
+  background: var(--wash-blue);
 }
 
 .btn-danger {
