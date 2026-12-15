@@ -1,0 +1,256 @@
+/* FullCalendar dressed as a paper planner (only CSS over FullCalendar's own classes, no changes to its logic)
+   FullCalendar class names used here:
+   - .fc-col-header-cell / -cushion   day name in the header ("вт 15.12")
+   - .fc-timegrid-col                 a day column in week/day view
+   - .fc-timegrid-slot                one 30-min row (24px high = one square)
+   - .fc-daygrid-day / -day-number    a cell in month/year view and in the all-day row
+   - .fc-day-today, .fc-day-thu ...   today / weekday markers on every cell of that day
+   - .fc-timeGridWeek-view            the root of the week view */
+
+
+/* ---------- toolbar ---------- */
+
+.fc .fc-toolbar-title {
+  font-size: var(--hand-lg);   /* it is an <h2>, so it is already handwritten (notebook.css) */
+}
+
+.fc .fc-button {
+  padding: 2px 12px 4px;
+  border-radius: var(--radius-hand);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.fc .fc-button .fc-icon {
+  font-size: 1.1rem;   /* prev / next arrows keep their icon font */
+}
+
+
+/* ---------- handwritten days and numbers ---------- */
+
+.fc .fc-col-header-cell-cushion {
+  position: relative;   /* holds the red circle on today */
+  display: inline-block;
+  padding: 2px 10px;
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.fc a.fc-col-header-cell-cushion:hover {
+  text-decoration: underline;   /* it's a link to the day view (navLinks) */
+}
+
+.fc .fc-daygrid-day-number {
+  position: relative;
+  padding: 2px 7px;
+  font-family: var(--font-hand);
+  font-size: var(--hand-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* week number: "Т 51" in the corner of the week view, "Т49" at the start of each row in month/year view
+   (the month/year one is position: absolute from FullCalendar, which already holds the circle;
+   making it relative would push the Monday date down) */
+.fc thead .fc-timegrid-axis-cushion {
+  position: relative;
+}
+
+.fc thead .fc-timegrid-axis-cushion,
+.fc .fc-daygrid-week-number {
+  padding: 1px 6px;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: none;
+  text-decoration: none;
+}
+
+.fc .fc-timegrid-slot-label-cushion {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fc .fc-daygrid-body .fc-timegrid-axis-cushion {   /* "all day" label */
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+
+/* ---------- circled in red pencil: today, week numbers ---------- */
+/* the circle is a hand-drawn svg used as a mask, filled with the red pencil color of the theme;
+   today also stays bold + has a light wash (--fc-today-bg-color), so it isn't marked by color alone */
+
+.fc .fc-day-today .fc-col-header-cell-cushion::after,
+.fc .fc-day-today .fc-daygrid-day-number::after,
+.fc thead .fc-timegrid-axis-cushion::after,
+.fc .fc-daygrid-week-number::after {
+  content: '';
+  position: absolute;
+  inset: -4px -5px;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.fc .fc-daygrid-week-number::after {
+  inset: -2px -3px;   /* smaller circle: these numbers are small */
+  opacity: 0.75;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  font-weight: 700;
+}
+
+
+/* ---------- squares ---------- */
+/* horizontal lines = the 30-min rows (24px = --grid-size), recolored as squares;
+   vertical lines = a gradient inside each day column, every --grid-size px */
+
+.fc .fc-timegrid-slot {
+  border-color: var(--grid-line);
+}
+
+.fc .fc-timegrid-slot-minor {
+  border-top-style: solid;   /* FullCalendar draws half hours dotted; squares are solid */
+}
+
+.fc .fc-timegrid-col {
+  background-image: linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) 100%;
+}
+
+.fc .fc-daygrid-day {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
+.fc .fc-multimonth .fc-daygrid-day {
+  background-image: none;   /* year view: cells are too small, squares would be noise */
+}
+
+.fc .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;   /* "now" = a red pencil line */
+}
+
+
+/* ---------- week = a spread: Mon–Thu on the left page, Fri–Sun on the right, spiral in between ---------- */
+
+/* the paper bends down into the binding: a soft shadow on both sides of the fold */
+.fc-timeGridWeek-view .fc-col-header-cell.fc-day-thu,
+.fc-timeGridWeek-view .fc-daygrid-day.fc-day-thu {
+  background-image: linear-gradient(to left, var(--spine-shadow), transparent var(--spine-width));
+  background-size: auto;
+}
+
+.fc-timeGridWeek-view .fc-col-header-cell.fc-day-fri,
+.fc-timeGridWeek-view .fc-daygrid-day.fc-day-fri {
+  background-image: linear-gradient(to right, var(--spine-shadow), transparent var(--spine-width));
+  background-size: auto;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-thu {
+  background-image:
+    linear-gradient(to left, var(--spine-shadow), transparent var(--spine-width)),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, var(--grid-size) 100%;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-fri {
+  background-image:
+    linear-gradient(to right, var(--spine-shadow), transparent var(--spine-width)),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, var(--grid-size) 100%;
+}
+
+/* the spiral: drawn on the left edge of every Friday cell (header, all-day row, time column),
+   one ring per square: two punched holes + an elliptic wire loop over them */
+.fc-timeGridWeek-view .fc-day-fri {
+  position: relative;
+}
+
+.fc-timeGridWeek-view .fc-day-fri::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--spiral-width) / -2);
+  width: var(--spiral-width);
+  background:
+    radial-gradient(ellipse 10px 4.5px at 50% 50%, transparent 52%, var(--spiral-metal) 58%, var(--spiral-shine) 72%, var(--spiral-metal) 86%, transparent 94%),
+    radial-gradient(circle at 4px 50%, var(--spiral-hole) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 4px) 50%, var(--spiral-hole) 0 2.5px, transparent 3px);
+  background-size: 100% var(--grid-size);
+  background-repeat: repeat-y;
+  z-index: 5;   /* above the events of both pages */
+  pointer-events: none;   /* clicks go through to the calendar */
+}
+
+/* keep events away from the spiral */
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-thu .fc-timegrid-col-events {
+  margin-right: 12px;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-fri .fc-timegrid-col-events {
+  margin-left: 12px;
+}
+
+
+/* ---------- year view ---------- */
+
+.fc .fc-multimonth-title {
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
+}
+
+/* 12 months x 6 rows of red circles would be noise: in the year view only today is circled */
+.fc .fc-multimonth .fc-daygrid-week-number {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.fc .fc-multimonth .fc-daygrid-week-number::after {
+  display: none;
+}
+
+
+/* ---------- small screens ---------- */
+
+/* a phone shows one page of the notebook: no spread, no spiral */
+@media (max-width: 700px) {
+  .fc-timeGridWeek-view .fc-day-fri::before {
+    display: none;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: var(--hand-md);
+  }
+}
+
+
+/* Windows high contrast: masks and gradients are dropped, keep today/week numbers marked with an outline */
+@media (forced-colors: active) {
+  .fc .fc-day-today .fc-col-header-cell-cushion::after,
+  .fc .fc-day-today .fc-daygrid-day-number::after,
+  .fc thead .fc-timegrid-axis-cushion::after,
+  .fc .fc-daygrid-week-number::after,
+  .fc-timeGridWeek-view .fc-day-fri::before {
+    display: none;
+  }
+
+  .fc .fc-day-today .fc-col-header-cell-cushion,
+  .fc .fc-day-today .fc-daygrid-day-number {
+    outline: 2px solid CanvasText;
+  }
+}

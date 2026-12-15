@@ -858,22 +858,11 @@
 
 /* ---------- fullcalendar tweaks ---------- */
 
-.fc .fc-toolbar-title {
-  font-size: var(--hand-lg);
-}
-
-.fc .fc-button {
-  padding: 4px 10px;
-}
+/* the notebook look of FullCalendar is in styles/notebook-calendar.css */
 
 .fc .ev-done .fc-event-title {
   text-decoration: line-through;   /* finished tasks are crossed out */
   opacity: 0.7;
-}
-
-.fc .fc-week-number,
-.fc .fc-timegrid-axis-cushion {
-  font-size: 0.75rem;
 }
 
 /* ---------- small screens ---------- */
@@ -905,10 +894,6 @@
 
   .editor {
     padding: 16px;
-  }
-
-  .fc .fc-toolbar-title {
-    font-size: var(--hand-md);
   }
 
   .agenda-row {

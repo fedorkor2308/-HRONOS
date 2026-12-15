@@ -29,7 +29,7 @@
   --fc-neutral-bg-color: var(--paper-shade);
   --fc-neutral-text-color: var(--ink-soft);
   --fc-border-color: var(--ink-faint);
-  --fc-today-bg-color: transparent;   /* today is circled in red pencil instead of a fill */
+  --fc-today-bg-color: var(--today-wash);   /* today: circled in red pencil (notebook-calendar.css) + a light highlighter wash */
   --fc-now-indicator-color: var(--pencil-red);
   --fc-highlight-color: color-mix(in srgb, var(--pencil-yellow) 30%, transparent);   /* selection = highlighter */
   --fc-list-event-hover-bg-color: var(--paper-shade);

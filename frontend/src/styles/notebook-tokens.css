@@ -71,10 +71,14 @@
   --sticky-tape: rgba(255, 255, 255, 0.6);
   --sticky-tape-edge: rgba(150, 140, 110, 0.35);
 
-  /* spiral binding */
+  /* spiral binding and the fold between the two pages of a spread */
   --spiral-metal: #8f8f8a;
   --spiral-shine: #d6d6d0;
   --spiral-hole: #cfc6b0;
+  --spiral-width: 22px;
+  --spine-shadow: rgba(60, 45, 20, 0.16);   /* the page bends down into the binding */
+  --spine-width: 22px;
+  --today-wash: color-mix(in srgb, var(--pencil-yellow) 10%, transparent);   /* a touch of highlighter on today */
 
   /* shadows */
   --shadow-page: 0 1px 0 var(--paper-edge), 0 2px 0 var(--paper-edge), 0 10px 24px rgba(60, 45, 20, 0.14);
@@ -155,6 +159,7 @@
   --spiral-metal: #9a9d97;
   --spiral-shine: #c9ccc5;
   --spiral-hole: #141917;
+  --spine-shadow: rgba(0, 0, 0, 0.38);
 
   --shadow-page: 0 1px 0 var(--paper-edge), 0 12px 28px rgba(0, 0, 0, 0.45);
   --shadow-sticky: 2px 8px 18px rgba(0, 0, 0, 0.5);

@@ -20,6 +20,7 @@ import EventPreview from '../components/EventPreview';
 import SearchBar from '../components/SearchBar';
 import AgendaView from '../components/AgendaView';
 import './CalendarPage.css';
+import '../styles/notebook-calendar.css';   // FullCalendar as a paper planner
 
 
 const ALL_TYPES = ['arrangement', 'reminder', 'task'];
