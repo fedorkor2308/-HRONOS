@@ -77,6 +77,12 @@
   --spiral-hole: #cfc6b0;
   --spiral-width: 22px;
   --spine-shadow: rgba(60, 45, 20, 0.16);   /* the page bends down into the binding */
+  /* one ring of the spiral per square: an elliptic wire loop over two punched holes
+     (use with background-size: 100% var(--grid-size) and repeat-y; the colors follow the theme) */
+  --spiral-rings:
+    radial-gradient(ellipse 10px 4.5px at 50% 50%, transparent 52%, var(--spiral-metal) 58%, var(--spiral-shine) 72%, var(--spiral-metal) 86%, transparent 94%),
+    radial-gradient(circle at 4px 50%, var(--spiral-hole) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 4px) 50%, var(--spiral-hole) 0 2.5px, transparent 3px);
   --spine-width: 22px;
   --today-wash: color-mix(in srgb, var(--pencil-yellow) 10%, transparent);   /* a touch of highlighter on today */
 

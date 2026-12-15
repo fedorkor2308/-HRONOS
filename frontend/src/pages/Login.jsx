@@ -5,6 +5,7 @@ import { loginUser, clearAuthError } from '../store/authSlice';
 import { resendVerification } from '../api/auth';
 import { errorText } from '../api/client';
 import { useI18n } from '../i18n/LanguageContext';
+import AuthSpread from '../components/AuthSpread';
 
 
 function Login() {
@@ -55,36 +56,38 @@ function Login() {
   };
 
   return (
-    <section className="auth-card">
-      <h1>{t('auth.loginTitle')}</h1>
-      <form onSubmit={onSubmit} className="form" noValidate>
-        <label className="field">
-          <span>{t('auth.identifier')}</span>
-          <input name="identifier" value={form.identifier} onChange={onChange} autoComplete="username" required />
-        </label>
-        <label className="field">
-          <span>{t('auth.password')}</span>
-          <input name="password" type="password" value={form.password} onChange={onChange} autoComplete="current-password" required />
-        </label>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        {unverifiedEmail && (
-          <button type="button" className="btn btn-ghost btn-full" onClick={onResend} disabled={resending}>
-            {resending ? t('common.sending') : t('auth.resendEmail')}
+    <AuthSpread>
+      <section className="auth-card">
+        <h1>{t('auth.loginTitle')}</h1>
+        <form onSubmit={onSubmit} className="form" noValidate>
+          <label className="field">
+            <span>{t('auth.identifier')}</span>
+            <input name="identifier" value={form.identifier} onChange={onChange} autoComplete="username" required />
+          </label>
+          <label className="field">
+            <span>{t('auth.password')}</span>
+            <input name="password" type="password" value={form.password} onChange={onChange} autoComplete="current-password" required />
+          </label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {unverifiedEmail && (
+            <button type="button" className="btn btn-ghost btn-full" onClick={onResend} disabled={resending}>
+              {resending ? t('common.sending') : t('auth.resendEmail')}
+            </button>
+          )}
+          {resendInfo && (
+            <p className={resendInfo.type === 'ok' ? 'form-success' : 'form-error'} role="status">
+              {resendInfo.text}
+            </p>
+          )}
+          <button type="submit" className="btn btn-full" disabled={status === 'loading' || !form.identifier || !form.password}>
+            {status === 'loading' ? t('auth.loggingIn') : t('nav.login')}
           </button>
-        )}
-        {resendInfo && (
-          <p className={resendInfo.type === 'ok' ? 'form-success' : 'form-error'} role="status">
-            {resendInfo.text}
-          </p>
-        )}
-        <button type="submit" className="btn btn-full" disabled={status === 'loading' || !form.identifier || !form.password}>
-          {status === 'loading' ? t('auth.loggingIn') : t('nav.login')}
-        </button>
-      </form>
-      <p className="auth-switch">
-        {t('auth.noAccount')} <Link to="/register" state={location.state}>{t('nav.signup')}</Link>
-      </p>
-    </section>
+        </form>
+        <p className="auth-switch">
+          {t('auth.noAccount')} <Link to="/register" state={location.state}>{t('nav.signup')}</Link>
+        </p>
+      </section>
+    </AuthSpread>
   );
 }
 

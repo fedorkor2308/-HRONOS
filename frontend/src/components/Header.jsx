@@ -5,6 +5,7 @@ import { logoutUser } from '../store/authSlice';
 import { getInitialTheme, applyTheme } from '../utils/theme';
 import { useI18n } from '../i18n/LanguageContext';
 import NotificationSettingsModal from './NotificationSettingsModal';
+import { ClockDoodle, MoonDoodle, SunDoodle, BellDoodle } from './Doodles';
 
 
 function Header() {
@@ -26,13 +27,18 @@ function Header() {
 
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const themeLabel = theme === 'dark' ? t('header.themeToLight') : t('header.themeToDark');
+  const notifyOff = user?.emailNotifications === false;
 
   return (
     <header className="header">
       <div className="header-left">
-        <Link to="/" className="header-logo">Chronos</Link>
+        {/* the name label on a school notebook cover */}
+        <Link to="/" className="header-logo">
+          <ClockDoodle className="header-logo-clock" />
+          Chronos
+        </Link>
         {token && (
-          <nav className="header-links" aria-label="Main views">
+          <nav className="header-links" aria-label={t('header.mainNav')}>
             <NavLink to="/" end className={({ isActive }) => `header-link${isActive ? ' active' : ''}`}>{t('nav.calendar')}</NavLink>
             <NavLink to="/tasks" className={({ isActive }) => `header-link${isActive ? ' active' : ''}`}>{t('nav.tasks')}</NavLink>
           </nav>
@@ -40,8 +46,9 @@ function Header() {
       </div>
       <nav className="header-nav">
         <div className="lang-switch" role="group" aria-label={t('header.language')}>
-          <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
-          <button type="button" className={lang === 'uk' ? 'active' : ''} onClick={() => setLang('uk')}>UA</button>
+          <button type="button" className={lang === 'en' ? 'active' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+          <span className="lang-sep" aria-hidden="true">/</span>
+          <button type="button" className={lang === 'uk' ? 'active' : ''} aria-pressed={lang === 'uk'} onClick={() => setLang('uk')}>UA</button>
         </div>
         <button
           type="button"
@@ -50,18 +57,18 @@ function Header() {
           aria-label={themeLabel}
           title={themeLabel}
         >
-          {theme === 'dark' ? '☀' : '☾'}
+          {theme === 'dark' ? <SunDoodle /> : <MoonDoodle />}
         </button>
         {token ? (
           <>
             <button
               type="button"
-              className={`icon-btn theme-btn${user?.emailNotifications === false ? ' notify-off' : ''}`}
+              className="icon-btn theme-btn"
               onClick={() => setNotifyOpen(true)}
-              aria-label={t('header.notifications')}
-              title={user?.emailNotifications === false ? t('header.notificationsOff') : t('header.notifications')}
+              aria-label={notifyOff ? `${t('header.notifications')}. ${t('header.notificationsOff')}` : t('header.notifications')}
+              title={notifyOff ? t('header.notificationsOff') : t('header.notifications')}
             >
-              {user?.emailNotifications === false ? '🔕' : '🔔'}
+              <BellDoodle off={notifyOff} />
             </button>
             <span className="header-user">{user ? user.login : '...'}</span>
             <button type="button" className="btn btn-ghost" onClick={onLogout}>{t('nav.logout')}</button>

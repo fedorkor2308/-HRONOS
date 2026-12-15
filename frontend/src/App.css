@@ -43,13 +43,53 @@
   pointer-events: none;
 }
 
+/* the logo = the name label glued on a school notebook cover: a double frame, a bit crooked,
+   held by a piece of washi tape, with a little alarm clock drawn in red (Chronos = time) */
 .header-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 4px;
+  padding: 1px 14px 3px 9px;
+  border: var(--stroke) solid var(--ink-soft);
+  border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px var(--ink-faint),   /* the inner thin frame */
+    1px 2px 3px var(--spine-shadow);
+  color: var(--text);
   font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--text);
+  font-size: 1.85rem;
+  line-height: 1.1;
   text-decoration: none;
+  transform: rotate(-2deg);
+}
+
+.header-logo::before {   /* washi tape over the top left corner */
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: -12px;
+  width: 38px;
+  height: 14px;
+  background: color-mix(in srgb, var(--pencil-yellow) 50%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--pencil-orange) 40%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--pencil-orange) 40%, transparent);
+  transform: rotate(-32deg);
+  pointer-events: none;
+}
+
+.header-logo-clock {
+  width: 24px;
+  height: 24px;
+  color: var(--pencil-red);
+}
+
+.header-logo:hover {
+  transform: rotate(-1deg);
 }
 
 .header-left {
@@ -103,8 +143,12 @@
   gap: 8px;
 }
 
-.header-user {
+.header-user {   /* the login written by hand */
   color: var(--muted);
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 600;
+  line-height: 1.1;
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;   /* long logins end with "..." instead of breaking the header */
@@ -113,20 +157,28 @@
 
 /* ---------- buttons ---------- */
 
+/* theme and notification buttons: icons drawn in pencil (components/Doodles.jsx) */
 .theme-btn {
-  width: 36px;
-  height: 36px;
-  font-size: 1.2rem;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border-radius: 50%;
   color: var(--text);
+}
+
+.theme-btn svg {
+  width: 24px;
+  height: 24px;
 }
 
 .theme-btn:hover {
   background: var(--hover);
 }
 
-.notify-off {
-  opacity: 0.55;
+.theme-btn:hover svg {
+  transform: rotate(-8deg);   /* the doodle wiggles under the finger */
 }
 
 .notify-hint {
@@ -134,37 +186,51 @@
   font-size: 0.9rem;
 }
 
+/* "EN / UA" written by hand, the chosen language circled in blue pencil (+ aria-pressed in the markup) */
 .lang-switch {
   display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-hand);
-  overflow: hidden;
-  background: var(--surface);
+  align-items: center;
 }
 
 .lang-switch button {
-  padding: 5px 8px;
+  position: relative;
+  padding: 2px 9px 4px;
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
   font-weight: 600;
-  cursor: pointer;
   line-height: 1.1;
+  cursor: pointer;
 }
 
-.lang-switch button + button {
-  border-left: 1px solid var(--border);
+/* the slash between the two is a separate aria-hidden span:
+   text from css content would become part of the button's name ("slash UA") */
+.lang-sep {
+  margin: 0 3px;
+  color: var(--ink-soft);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
 }
 
 .lang-switch button:hover {
-  background: var(--hover);
   color: var(--text);
 }
 
 .lang-switch button.active {
-  background: var(--btn-bg);
-  color: var(--on-pencil);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.lang-switch button.active::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px 0;
+  background: var(--pencil-blue);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
 }
 
 /* buttons drawn by hand: uneven corners + a pencil outline on a separate layer (::after),
@@ -355,6 +421,15 @@
   .header-user {
     max-width: 90px;
   }
+
+  .header-logo {
+    font-size: 1.5rem;
+  }
+
+  .header-logo-clock {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 @media (max-width: 520px) {
@@ -371,13 +446,16 @@
 /* Windows high contrast: drop the drawn decorations, the real (transparent) borders become visible instead */
 @media (forced-colors: active) {
   .btn::after,
+  .header-logo::before,
+  .lang-switch button.active::after,
   .empty-page h1::after,
   .header::after,
   .header-link.active::after {
     display: none;
   }
 
-  .header-link.active {
+  .header-link.active,
+  .lang-switch button.active {
     text-decoration: underline;
   }
 }

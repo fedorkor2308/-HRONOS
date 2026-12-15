@@ -186,10 +186,7 @@
   bottom: 0;
   left: calc(var(--spiral-width) / -2);
   width: var(--spiral-width);
-  background:
-    radial-gradient(ellipse 10px 4.5px at 50% 50%, transparent 52%, var(--spiral-metal) 58%, var(--spiral-shine) 72%, var(--spiral-metal) 86%, transparent 94%),
-    radial-gradient(circle at 4px 50%, var(--spiral-hole) 0 2.5px, transparent 3px),
-    radial-gradient(circle at calc(100% - 4px) 50%, var(--spiral-hole) 0 2.5px, transparent 3px);
+  background: var(--spiral-rings);   /* the rings: styles/notebook-tokens.css */
   background-size: 100% var(--grid-size);
   background-repeat: repeat-y;
   z-index: 5;   /* above the events of both pages */
