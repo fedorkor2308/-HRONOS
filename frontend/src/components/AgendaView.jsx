@@ -189,6 +189,7 @@ function AgendaView({
               key={r}
               type="button"
               className={range === r ? 'active' : ''}
+              aria-pressed={range === r}   // screen readers: which range is on, not only the color
               onClick={() => setRange(r)}
             >
               {t(labelKey)}
@@ -218,15 +219,11 @@ function AgendaView({
                 const canEdit = !ev.readOnly && (ev.creator?._id === userId || roleByCalendar[ev.calendar] === 'owner');
                 return (
                   <li key={`${dayKey}-${ev._id}`} className={`agenda-item${ev.type === 'task' && ev.done ? ' is-done' : ''}`}>
-                    <div
-                      className="agenda-row"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => onSelectEvent(ev)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(ev); } }}
-                    >
+                    {/* the whole row opens the event with the mouse; for the keyboard and screen readers
+                        the title is the button (a row with role="button" can't hold the checkbox and the tag button) */}
+                    <div className="agenda-row" onClick={() => onSelectEvent(ev)}>
                       <span className="agenda-time">{formatRowTime(ev, lang, t('common.allDay'))}</span>
-                      <span className="cal-dot" style={{ background: ev.color }} />
+                      <span className="cal-dot" style={{ '--dot': ev.color }} />
                       {ev.type === 'task' && canEdit && (
                         <input
                           type="checkbox"
@@ -236,7 +233,8 @@ function AgendaView({
                           aria-label={t('agenda.markDone', { title: ev.title })}
                         />
                       )}
-                      <span className="agenda-item-title">{ev.title}</span>
+                      {/* no onClick of its own: its click (also Enter / Space) bubbles up to the row */}
+                      <button type="button" className="agenda-item-title">{ev.title}</button>
                       <span className="agenda-meta">
                         <span className={`type-badge type-${ev.type}`}>{TYPE_KEYS[ev.type] ? t(TYPE_KEYS[ev.type]) : ev.type}</span>
                         {ev.tag && (

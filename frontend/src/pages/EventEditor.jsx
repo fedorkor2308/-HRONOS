@@ -225,7 +225,7 @@ function EventEditor() {
           <fieldset className="type-switch">
             <legend>{t('editor.type')}</legend>
             {['arrangement', 'reminder', 'task'].map((typeVal) => (
-              <label key={typeVal} className={form.type === typeVal ? 'active' : ''}>
+              <label key={typeVal} className={`type-opt-${typeVal}${form.type === typeVal ? ' active' : ''}`}>
                 <input type="radio" name="type" value={typeVal} checked={form.type === typeVal} onChange={onChange} />
                 {t(`type.${typeVal}`)}
               </label>

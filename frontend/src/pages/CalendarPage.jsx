@@ -19,7 +19,10 @@ import QuickCreate from '../components/QuickCreate';
 import EventPreview from '../components/EventPreview';
 import SearchBar from '../components/SearchBar';
 import AgendaView from '../components/AgendaView';
+import NotebookEvent from '../components/NotebookEvent';
+import ViewTabs from '../components/ViewTabs';
 import './CalendarPage.css';
+import '../styles/notebook-calendar.css';   // FullCalendar as a paper planner
 
 
 const ALL_TYPES = ['arrangement', 'reminder', 'task'];
@@ -27,16 +30,17 @@ const FC_VIEWS = ['multiMonthYear', 'dayGridMonth', 'timeGridWeek', 'timeGridDay
 
 
 // backend event -> the object fullcalendar understands
+// the look (hatching in the calendar color, checkbox, "!") is drawn by NotebookEvent, so fullcalendar's own fill is off
 function toFcEvent(e, userId, roleByCalendar) {
   const canEdit = !e.readOnly && (e.creator?._id === userId || roleByCalendar[e.calendar] === 'owner');
   return {
     id: e._id,
-    title: e.type === 'task' && e.done ? `✓ ${e.title}` : e.title,
+    title: e.title,   // "done" is shown by the drawn checkbox + strike, not by a "✓" in the text
     start: e.allDay ? allDayDate(e.start) : e.start,   // all-day: plain date string, so no timezone shift
     end: e.allDay ? allDayDate(e.end) : e.end,
     allDay: e.allDay,
-    backgroundColor: e.color,
-    borderColor: e.color,
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
     editable: canEdit,   // drag & drop only for events I may change
     durationEditable: canEdit && e.type !== 'reminder',   // a reminder is a moment, it can't be stretched
     classNames: [`ev-${e.type}`, e.done ? 'ev-done' : ''],
@@ -59,12 +63,33 @@ function save(key, value) {
 }
 
 
+// FullCalendar's own markup has a few accessibility gaps and no options for them, so they are patched here:
+// - the arrow icons in prev/next are role="img" without a name (the button already has a title) -> hidden
+// - "+2 more" is an <a> without href that says aria-expanded -> it is really a button
+// - in the time grid the week number link sits inside a header cell hidden from screen readers
+//   (aria-hidden) but can still get Tab focus -> taken out of Tab; keyboard users switch to the week with the tabs
+function hideFcIcons(root) {
+  root?.querySelectorAll('.fc-icon:not([aria-hidden])').forEach((el) => el.setAttribute('aria-hidden', 'true'));
+}
+
+function moreLinkAsButton({ el }) {
+  el.setAttribute('role', 'button');
+}
+
+function weekNumberOutOfHiddenTab({ el }) {
+  if (!el.closest('[aria-hidden="true"]')) return;
+  const link = el.matches('[tabindex]') ? el : el.querySelector('[tabindex]');
+  link?.setAttribute('tabindex', '-1');
+}
+
+
 function CalendarPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const { lang, t } = useI18n();
   const calendarRef = useRef(null);   // gives access to the fullcalendar api (refetch, gotoDate...)
+  const mainRef = useRef(null);
   const { user } = useSelector((state) => state.auth);
   const { items: calendars } = useSelector((state) => state.calendars);
 
@@ -85,6 +110,7 @@ function CalendarPage() {
   const [agendaFocusDate, setAgendaFocusDate] = useState(location.state?.date || null);
   const savedFcView = readSaved('calendar.view', isSmall ? 'timeGridDay' : 'timeGridWeek');
   const initialFcView = FC_VIEWS.includes(savedFcView) ? savedFcView : (isSmall ? 'timeGridDay' : 'timeGridWeek');
+  const [fcView, setFcView] = useState(initialFcView);   // which fullcalendar view is open, for the bookmark tabs
 
   useEffect(() => {
     dispatch(fetchCalendars());
@@ -95,6 +121,7 @@ function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => hideFcIcons(mainRef.current));   // after every render: the toolbar is rebuilt on language / screen size change
   useEffect(() => { save('filter.types', types); }, [types]);
   useEffect(() => { save('filter.holidays', showHolidays); }, [showHolidays]);
   useEffect(() => { save('calendar.mode', mode); }, [mode]);
@@ -191,6 +218,18 @@ function CalendarPage() {
     setTypes(types.includes(type) ? types.filter((t) => t !== type) : [...types, type]);
   };
 
+  // bookmark tab clicked: 'agenda' = the list mode, anything else = a fullcalendar view
+  const pickView = (view) => {
+    if (view === 'agenda') {
+      setMode('agenda');
+      return;
+    }
+    save('calendar.view', view);   // fullcalendar mounts with this view when coming back from the list
+    setFcView(view);
+    if (mode === 'agenda') setMode('calendar');
+    else calendarRef.current?.getApi().changeView(view);
+  };
+
   const goToEvent = (event) => {   // from search results: jump to the date and open the preview
     const targetDate = event.allDay ? allDayDate(event.start) : event.start;
     if (mode === 'agenda') setAgendaFocusDate(targetDate);
@@ -200,12 +239,9 @@ function CalendarPage() {
 
   return (
     <div className="calendar-page">
+      <h1 className="visually-hidden">{t('nav.calendar')}</h1>
       <div className="calendar-top">
         <SearchBar onPick={goToEvent} />
-        <div className="segmented" role="group" aria-label={t('calendar.displayMode')}>
-          <button type="button" className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>{t('calendar.modeCalendar')}</button>
-          <button type="button" className={mode === 'agenda' ? 'active' : ''} onClick={() => setMode('agenda')}>{t('calendar.modeAgenda')}</button>
-        </div>
         <button type="button" className="btn" onClick={() => navigate('/events/new')}>{t('calendar.newEvent')}</button>
       </div>
 
@@ -229,7 +265,8 @@ function CalendarPage() {
           startOpen={!isSmall}
         />
 
-        <div className="calendar-main">
+        <div className="calendar-main" ref={mainRef}>
+          <ViewTabs value={mode === 'agenda' ? 'agenda' : fcView} onChange={pickView} />
           {mode === 'agenda' ? (
             <AgendaView
               calendars={calendars}
@@ -253,17 +290,10 @@ function CalendarPage() {
               locale={lang === 'uk' ? ukLocale : enGbLocale}   // dates as 30/11 (day first), not 11/30 like the default US english
               initialView={initialFcView}
               initialDate={location.state?.date}
-              headerToolbar={isSmall
+              headerToolbar={isSmall   // the view switch is the bookmark tabs (ViewTabs), not toolbar buttons
                 ? { left: 'prev,next', center: 'title', right: 'today' }
-                : { left: 'prev,next today', center: 'title', right: 'multiMonthYear,dayGridMonth,timeGridWeek,timeGridDay' }}
-              footerToolbar={isSmall ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,multiMonthYear' } : undefined}
-              buttonText={{
-                today: t('common.today'),
-                year: t('calendar.year'),
-                month: t('calendar.month'),
-                week: t('calendar.week'),
-                day: t('calendar.day'),
-              }}
+                : { left: 'prev,next today', center: 'title', right: '' }}
+              buttonText={{ today: t('common.today') }}
               height="100%"
               firstDay={1}
               weekNumbers
@@ -272,7 +302,9 @@ function CalendarPage() {
               nowIndicator
               navLinks
               navLinkDayClick="timeGridDay"
-              datesSet={(info) => save('calendar.view', info.view.type)}
+              datesSet={(info) => { save('calendar.view', info.view.type); setFcView(info.view.type); hideFcIcons(mainRef.current); }}
+              moreLinkDidMount={moreLinkAsButton}
+              weekNumberDidMount={weekNumberOutOfHiddenTab}
               scrollTime="08:00:00"
               slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
               eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
@@ -282,6 +314,7 @@ function CalendarPage() {
               selectMirror
               select={onSelect}
               events={loadEvents}
+              eventContent={(arg) => <NotebookEvent arg={arg} />}
               eventClick={onEventClick}
               eventDrop={onEventChange}
               eventResize={onEventChange}

@@ -49,7 +49,7 @@ function SearchBar({ onPick }) {
           {results.map((e) => (
             <li key={e._id}>
               <button type="button" onClick={() => pick(e)}>
-                <span className="cal-dot" style={{ background: e.color }} />
+                <span className="cal-dot" style={{ '--dot': e.color }} />
                 <span className="search-title">{e.title}</span>
                 <span className="muted search-time">{formatEventTime(e, lang)}</span>
               </button>

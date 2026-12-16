@@ -1,0 +1,211 @@
+/* notebook basics shared by every page: the desk, handwritten headings, the pencil filter holder
+   component styles (App.css, pages/*.css) build on these and on the tokens */
+
+
+body {
+  background: var(--texture-grain), var(--desk);
+}
+
+
+/* the hidden <svg> with the pencil filter (Layout.jsx): must not be display: none,
+   otherwise browsers drop the filter and url(#pencil-wobble) points to nothing */
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+
+/* text only for screen readers (e.g. "Task, done" next to a drawn checkbox) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* headings are handwritten; Caveat looks ~25% smaller than a normal font, hence the bigger sizes */
+h1,
+h2,
+h3 {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: var(--hand-xl);
+}
+
+h2 {
+  font-size: var(--hand-lg);
+}
+
+h3 {
+  font-size: var(--hand-md);
+}
+
+
+/* calendar color swatch: a little square scribbled with the calendar's colored pencil
+   (same hatching as the events); the color comes from style={{ '--dot': color }} */
+.cal-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: var(--stroke) solid var(--dot, var(--ink-soft));
+  border-radius: 2px 4px 3px 5px;
+  background:
+    repeating-linear-gradient(var(--hatch-angle), var(--dot, var(--ink-soft)) 0 1.5px, transparent 1.5px 3.5px),
+    color-mix(in srgb, var(--dot, var(--ink-soft)) 25%, var(--paper));
+}
+
+
+/* checkboxes drawn in pencil: a hand-drawn box, a green tick that goes a little out of it.
+   still the real <input type="checkbox">: keyboard, Space, labels and "checked" for screen readers work as usual */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 2px 4px 2px 5px;
+  background: var(--paper);
+  vertical-align: -0.15em;
+  cursor: pointer;
+}
+
+input[type="checkbox"]::before {
+  content: '';
+  width: 1.25em;
+  height: 1.25em;
+  margin: -0.35em -0.3em 0 0;   /* the tick sticks out of the box at the top right */
+  background: var(--pencil-green);
+  -webkit-mask: var(--shape-check) no-repeat center / contain;
+  mask: var(--shape-check) no-repeat center / contain;
+  transform: scale(0);
+}
+
+input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* Windows high contrast: the system checkbox instead of the drawing */
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+
+  input[type="checkbox"]::before {
+    display: none;
+  }
+}
+
+
+/* text fields, dates and selects: a box drawn in pencil on the paper.
+   the text inside stays in the plain font (forms are for reading and typing, not decoration).
+   the edge is --ink-soft, not --ink-faint: a field must be visible against the page (WCAG 1.4.11, >= 3:1).
+   :where() = zero specificity, so any component rule (.search input, .cal-add input...) still wins */
+:where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea) {
+  padding: 8px 10px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px 8px 4px 7px / 7px 3px 8px 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:where(input, select, textarea):focus {
+  border-color: var(--ink);
+}
+
+:where(input, select, textarea):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;   /* Firefox makes placeholders half transparent: that fails contrast */
+}
+
+
+/* a sheet of the notebook: paper grain + squares, the page edge underneath (component css sets the padding) */
+.auth-card,
+.editor,
+.tasks-card,
+.invite-card,
+.shared-card,
+.empty-page,
+.settings-card {
+  background: var(--texture-grain), var(--texture-squares), var(--paper);
+  border-radius: 3px;
+  box-shadow: var(--shadow-page);
+}
+
+/* full pages also get the red margin line on the left; their text starts after it:
+   padding-left: calc(var(--margin-offset) + 14px) in the component css */
+.auth-card,
+.editor,
+.tasks-card,
+.invite-card,
+.shared-card,
+.empty-page {
+  background:
+    var(--texture-grain),
+    linear-gradient(90deg, transparent calc(var(--margin-offset) - 1px), var(--margin-line) 0, var(--margin-line) calc(var(--margin-offset) + 1px), transparent 0),
+    var(--texture-squares),
+    var(--paper);
+}
+
+@media (max-width: 520px) {
+  .auth-card,
+  .editor,
+  .tasks-card,
+  .invite-card,
+  .shared-card,
+  .empty-page {
+    --margin-offset: 30px;   /* a narrower margin on a narrow page */
+  }
+}
+
+
+/* error / success messages: a note written in red / green pencil with a bar on the left
+   (the bar is a second sign besides the color) */
+.form-error,
+.form-success,
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid currentColor;
+  border-radius: 2px 8px 3px 7px / 7px 3px 8px 2px;
+}
+
+.form-error {
+  background: var(--error-bg);
+  color: var(--danger);
+}
+
+.form-success,
+.notice {
+  background: var(--ok-bg);
+  color: var(--ok);
+}

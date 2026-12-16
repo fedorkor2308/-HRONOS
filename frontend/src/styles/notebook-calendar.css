@@ -1,0 +1,597 @@
+/* FullCalendar dressed as a paper planner (only CSS over FullCalendar's own classes, no changes to its logic)
+   FullCalendar class names used here:
+   - .fc-col-header-cell / -cushion   day name in the header ("вт 15.12")
+   - .fc-timegrid-col                 a day column in week/day view
+   - .fc-timegrid-slot                one 30-min row (24px high = one square)
+   - .fc-daygrid-day / -day-number    a cell in month/year view and in the all-day row
+   - .fc-day-today, .fc-day-thu ...   today / weekday markers on every cell of that day
+   - .fc-timeGridWeek-view            the root of the week view */
+
+
+/* ---------- toolbar ---------- */
+
+.fc .fc-toolbar-title {
+  font-size: var(--hand-lg);   /* it is an <h2>, so it is already handwritten (notebook.css) */
+}
+
+.fc .fc-button {
+  padding: 2px 12px 4px;
+  border-radius: var(--radius-hand);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.fc .fc-button .fc-icon {
+  font-size: 1.1rem;   /* prev / next arrows keep their icon font */
+}
+
+
+/* ---------- handwritten days and numbers ---------- */
+
+/* room above and below the day names for the red circle around today (it is 4px bigger than the text):
+   without it the circle sticks out of FullCalendar's header box, which then becomes a scrollable area */
+.fc .fc-col-header-cell,
+.fc thead .fc-timegrid-axis {
+  padding-block: 4px;
+}
+
+.fc .fc-col-header-cell-cushion {
+  position: relative;   /* holds the red circle on today */
+  display: inline-block;
+  padding: 2px 10px;
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.fc a.fc-col-header-cell-cushion:hover {
+  text-decoration: underline;   /* it's a link to the day view (navLinks) */
+}
+
+.fc .fc-daygrid-day-number {
+  position: relative;
+  padding: 2px 7px;
+  font-family: var(--font-hand);
+  font-size: var(--hand-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* week number: "Т 51" in the corner of the week view, "Т49" at the start of each row in month/year view
+   (the month/year one is position: absolute from FullCalendar, which already holds the circle;
+   making it relative would push the Monday date down) */
+.fc thead .fc-timegrid-axis-cushion {
+  position: relative;
+}
+
+.fc thead .fc-timegrid-axis-cushion,
+.fc .fc-daygrid-week-number {
+  padding: 1px 6px;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: none;
+  text-decoration: none;
+}
+
+.fc .fc-timegrid-slot-label-cushion {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fc .fc-daygrid-body .fc-timegrid-axis-cushion {   /* "all day" label */
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+
+/* ---------- circled in red pencil: today, week numbers ---------- */
+/* the circle is a hand-drawn svg used as a mask, filled with the red pencil color of the theme;
+   today also stays bold + has a light wash (--fc-today-bg-color), so it isn't marked by color alone */
+
+.fc .fc-day-today .fc-col-header-cell-cushion::after,
+.fc .fc-day-today .fc-daygrid-day-number::after,
+.fc thead .fc-timegrid-axis-cushion::after,
+.fc .fc-daygrid-week-number::after {
+  content: '';
+  position: absolute;
+  inset: -4px -5px;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.fc .fc-daygrid-week-number::after {
+  inset: -2px -3px;   /* smaller circle: these numbers are small */
+  opacity: 0.75;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  font-weight: 700;
+}
+
+
+/* ---------- squares ---------- */
+/* horizontal lines = the 30-min rows (24px = --grid-size), recolored as squares;
+   vertical lines = a gradient inside each day column, every --grid-size px */
+
+.fc .fc-timegrid-slot {
+  border-color: var(--grid-line);
+}
+
+.fc .fc-timegrid-slot-minor {
+  border-top-style: solid;   /* FullCalendar draws half hours dotted; squares are solid */
+}
+
+.fc .fc-timegrid-col {
+  background-image: linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) 100%;
+}
+
+.fc .fc-daygrid-day {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
+.fc .fc-multimonth .fc-daygrid-day {
+  background-image: none;   /* year view: cells are too small, squares would be noise */
+}
+
+.fc .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;   /* "now" = a red pencil line */
+}
+
+
+/* ---------- week = a spread: Mon–Thu on the left page, Fri–Sun on the right, spiral in between ---------- */
+
+/* the paper bends down into the binding: a soft shadow on both sides of the fold */
+.fc-timeGridWeek-view .fc-col-header-cell.fc-day-thu,
+.fc-timeGridWeek-view .fc-daygrid-day.fc-day-thu {
+  background-image: linear-gradient(to left, var(--spine-shadow), transparent var(--spine-width));
+  background-size: auto;
+}
+
+.fc-timeGridWeek-view .fc-col-header-cell.fc-day-fri,
+.fc-timeGridWeek-view .fc-daygrid-day.fc-day-fri {
+  background-image: linear-gradient(to right, var(--spine-shadow), transparent var(--spine-width));
+  background-size: auto;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-thu {
+  background-image:
+    linear-gradient(to left, var(--spine-shadow), transparent var(--spine-width)),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, var(--grid-size) 100%;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-fri {
+  background-image:
+    linear-gradient(to right, var(--spine-shadow), transparent var(--spine-width)),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, var(--grid-size) 100%;
+}
+
+/* the spiral: drawn on the left edge of every Friday cell (header, all-day row, time column),
+   one ring per square: two punched holes + an elliptic wire loop over them */
+.fc-timeGridWeek-view .fc-day-fri {
+  position: relative;
+}
+
+.fc-timeGridWeek-view .fc-day-fri::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--spiral-width) / -2);
+  width: var(--spiral-width);
+  background: var(--spiral-rings);   /* the rings: styles/notebook-tokens.css */
+  background-size: 100% var(--grid-size);
+  background-repeat: repeat-y;
+  z-index: 5;   /* above the events of both pages */
+  pointer-events: none;   /* clicks go through to the calendar */
+}
+
+/* keep events away from the spiral */
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-thu .fc-timegrid-col-events {
+  margin-right: 12px;
+}
+
+.fc-timeGridWeek-view .fc-timegrid-col.fc-day-fri .fc-timegrid-col-events {
+  margin-left: 12px;
+}
+
+
+/* ---------- events (drawn by components/NotebookEvent.jsx) ---------- */
+
+/* fullcalendar's own box stays as the clickable/draggable frame, the drawing is inside it */
+.fc .fc-event {
+  border: none;
+  box-shadow: none;
+}
+
+.fc .fc-event .fc-event-main {
+  padding: 0;
+  color: var(--ink);
+}
+
+.nb-event {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 4px;
+  min-width: 0;
+  height: 100%;
+  padding: 2px 6px 2px 7px;
+  overflow: hidden;
+  color: var(--ink);
+  /* colored pencil hatching over a light wash of the same color */
+  background:
+    repeating-linear-gradient(
+      var(--hatch-angle),
+      color-mix(in srgb, var(--ev-color) var(--hatch-strength), transparent) 0 var(--hatch-line),
+      transparent var(--hatch-line) var(--hatch-gap)
+    ),
+    color-mix(in srgb, var(--ev-color) var(--wash-strength), var(--paper));
+  border-left: 3px solid var(--ev-color);   /* the pencil pressed harder at the start of the stroke */
+  border-radius: 2px 7px 4px 8px / 7px 3px 8px 4px;
+}
+
+.fc .fc-event:hover .nb-event {
+  --hatch-strength: 80%;   /* a few more strokes under the pointer */
+}
+
+/* text sits on a patch of paper, so it reads the same over any calendar color (see --event-backdrop) */
+.nb-title,
+.nb-time {
+  min-width: 0;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--paper) var(--event-backdrop), transparent);
+}
+
+.nb-title {
+  --line: 1.05em;   /* line height, also the step of the hand-drawn strike (one stroke per line) */
+  position: relative;   /* holds the hand-drawn strike of done tasks */
+  flex: 1 1 0;   /* basis 0: shares the line with the checkbox / "!" and wraps inside, instead of jumping to the next line */
+  font-family: var(--font-hand);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: var(--line);
+  overflow-wrap: anywhere;
+}
+
+.nb-time {
+  flex: none;   /* never squeezed: "09:0" is worse than a shorter title */
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* week/day view: time alone on the first line (margin-right: 100% pushes the rest to the next line,
+   while the time keeps its own small paper patch), checkbox / "!" + title below;
+   short events (< 30 min) keep everything on one line */
+.fc-timegrid-event .nb-event {
+  align-content: flex-start;
+  padding-top: 1px;
+}
+
+.fc-timegrid-event:not(.fc-timegrid-event-short) .nb-time {
+  margin-right: 100%;
+  line-height: 1.1;
+}
+
+/* a 1-hour event is 48px: time (~13px) + two title lines must fit, so the title is a bit smaller here */
+.fc-timegrid-event .nb-title {
+  --line: 1.02em;
+  font-size: 1rem;
+}
+
+/* the checkbox and "!" stand at the first line of the title, not in the middle of a long one */
+.nb-check,
+.nb-alert {
+  align-self: flex-start;
+  margin-top: 0.12em;
+}
+
+/* month/year: one line, long titles end with "..." */
+.fc-daygrid-event .nb-event {
+  flex-wrap: nowrap;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.fc-daygrid-event .nb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc .fc-multimonth .nb-title {
+  font-size: 0.95rem;   /* tiny cells in the year view */
+}
+
+/* task: a drawn checkbox; done = a tick in it and the title crossed out by hand (on every line of the title) */
+.nb-check {
+  position: relative;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 2px 4px 2px 5px;
+  background: var(--paper);
+}
+
+.nb-event.is-done .nb-check::after {
+  content: '';
+  position: absolute;
+  inset: -4px -5px -1px -1px;   /* the tick goes a bit out of the box, like a real one */
+  background: var(--pencil-green);
+  -webkit-mask: var(--shape-check) no-repeat center / contain;
+  mask: var(--shape-check) no-repeat center / contain;
+}
+
+.nb-event.is-done .nb-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  /* one stroke per line of the title, lifted a little to the middle of the letters */
+  -webkit-mask: var(--shape-strike) repeat-y 0 -0.1em / 100% var(--line);
+  mask: var(--shape-strike) repeat-y 0 -0.1em / 100% var(--line);
+  pointer-events: none;
+}
+
+/* reminder: "!" inside a red pencil circle */
+.nb-alert {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.15em;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) var(--event-backdrop), transparent);
+  border-radius: 50%;
+}
+
+.nb-alert::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+}
+
+/* public holiday: no hatching, the whole note is circled in red pencil */
+.nb-holiday {
+  background: none;
+  border-left: none;
+}
+
+.nb-holiday .nb-title {
+  text-align: center;
+}
+
+.nb-holiday::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+/* the ghost of a new event while selecting empty time: a dashed pencil frame, not hatched yet */
+.nb-mirror {
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
+  border: var(--stroke) dashed var(--ink-soft);
+}
+
+/* "+2 more" */
+.fc .fc-daygrid-more-link,
+.fc .fc-timegrid-more-link {
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+
+/* ---------- bookmark tabs: day / week / month / year / list (components/ViewTabs.jsx) ---------- */
+
+.calendar-main {
+  margin-right: 40px;   /* room for the tabs sticking out of the right edge of the page */
+}
+
+.view-tabs {
+  position: absolute;
+  top: 64px;
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.view-tab {
+  --tab-color: var(--pencil-blue);
+  position: relative;
+  width: 32px;
+  padding: 14px 0;
+  border: 1px solid transparent;   /* visible only in Windows high contrast mode */
+  border-left: none;
+  border-radius: 0 10px 10px 0 / 0 16px 16px 0;
+  background: var(--texture-grain), color-mix(in srgb, var(--tab-color) 22%, var(--paper));
+  /* inset shadow on the left = the edge of the page lying over the tab */
+  box-shadow: inset 5px 0 5px -4px var(--spine-shadow), 2px 2px 4px var(--spine-shadow);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1;
+  writing-mode: vertical-rl;   /* label written along the tab */
+  cursor: pointer;
+  transform: translateX(-4px);   /* tucked under the page */
+}
+
+.view-tab:hover {
+  transform: translateX(-1px);   /* pulled out a little */
+}
+
+/* the open view: pulled out further, brighter, merged with the page (no edge shadow), bold */
+.view-tab.active {
+  width: 38px;
+  background: var(--texture-grain), color-mix(in srgb, var(--tab-color) 30%, var(--paper));
+  box-shadow: 2px 2px 5px var(--spine-shadow);
+  font-weight: 700;
+  transform: none;
+  z-index: 1;
+}
+
+.tab-yellow { --tab-color: var(--pencil-yellow); }
+.tab-blue { --tab-color: var(--pencil-blue); }
+.tab-green { --tab-color: var(--pencil-green); }
+.tab-violet { --tab-color: var(--pencil-violet); }
+.tab-orange { --tab-color: var(--pencil-orange); }
+
+
+/* ---------- year view ---------- */
+
+.fc .fc-multimonth-title {
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
+}
+
+/* 12 months x 6 rows of red circles would be noise: in the year view only today is circled */
+.fc .fc-multimonth .fc-daygrid-week-number {
+  padding: 1px 2px;
+  font-family: var(--font-ui);   /* tiny text: the plain font reads better than handwriting */
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fc .fc-multimonth .fc-daygrid-week-number::after {
+  display: none;
+}
+
+/* year cells are ~45px wide: the week number ("Т34") and a two-digit Monday date ("17") overlapped,
+   so both are made more compact, and "+N more" small enough to stay inside its cell */
+.fc .fc-multimonth .fc-daygrid-day-number {
+  padding: 1px 3px;
+  font-size: 1.05rem;
+}
+
+.fc .fc-multimonth .fc-daygrid-day-bottom {
+  padding: 0 2px;
+}
+
+.fc .fc-multimonth .fc-daygrid-more-link {
+  margin-top: 0;
+  padding: 0 2px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+
+/* ---------- small screens ---------- */
+
+/* a phone shows one page of the notebook: no spread, no spiral */
+@media (max-width: 700px) {
+  .fc-timeGridWeek-view .fc-day-fri::before {
+    display: none;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: var(--hand-md);
+  }
+
+  /* tabs stick up from the top edge of the page, in one row: visible at once, without scrolling
+     (at the bottom they were below the fold, the calendar page is taller than a phone screen) */
+  .calendar-main {
+    margin-right: 0;
+    margin-top: 44px;
+  }
+
+  .view-tabs {
+    top: auto;
+    bottom: 100%;
+    left: 6px;
+    right: 6px;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .view-tab {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 8px 2px 7px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 10px 10px 0 0 / 16px 16px 0 0;
+    box-shadow: inset 0 -5px 5px -4px var(--spine-shadow);
+    writing-mode: horizontal-tb;
+    font-size: 1.1rem;
+    transform: translateY(4px);
+  }
+
+  .view-tab:hover {
+    transform: translateY(1px);
+  }
+
+  .view-tab.active {
+    width: auto;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+
+/* Windows high contrast: masks and gradients are dropped, keep today/week numbers marked with an outline */
+@media (forced-colors: active) {
+  .fc .fc-day-today .fc-col-header-cell-cushion::after,
+  .fc .fc-day-today .fc-daygrid-day-number::after,
+  .fc thead .fc-timegrid-axis-cushion::after,
+  .fc .fc-daygrid-week-number::after,
+  .fc-timeGridWeek-view .fc-day-fri::before {
+    display: none;
+  }
+
+  .fc .fc-day-today .fc-col-header-cell-cushion,
+  .fc .fc-day-today .fc-daygrid-day-number {
+    outline: 2px solid CanvasText;
+  }
+
+  /* events: hatching and drawn marks are gone, so a plain frame + a real line-through */
+  .nb-event {
+    border: 1px solid CanvasText;
+  }
+
+  .nb-event.is-done .nb-title {
+    text-decoration: line-through;
+  }
+
+  .nb-event.is-done .nb-title::after,
+  .nb-event.is-done .nb-check::after,
+  .nb-alert::after,
+  .nb-holiday::after {
+    display: none;
+  }
+}

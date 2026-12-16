@@ -46,7 +46,7 @@ function CalendarSidebar({
       <details open={startOpen}>
         <summary>{t('sidebar.title')}</summary>
 
-        <h3>{t('sidebar.myCalendars')}</h3>
+        <h2>{t('sidebar.myCalendars')}</h2>
         <ul className="cal-list">
           {calendars.map((c) => (
             <li key={c._id}>
@@ -56,9 +56,8 @@ function CalendarSidebar({
                   checked={c.virtual ? showHolidays : !c.hidden}
                   disabled={c.isMyMain}   // my main calendar can't be hidden (spec), a shared one can
                   onChange={() => (c.virtual ? onToggleHolidays() : toggleCalendar(c))}
-                  style={{ accentColor: c.color }}
                 />
-                <span className="cal-dot" style={{ background: c.color }} />
+                <span className="cal-dot" style={{ '--dot': c.color }} />
                 <span className="cal-name" title={c.name}>
                   {c.name}
                   {c.role === 'member' && <span className="muted"> · {c.owner?.login}</span>}
@@ -88,7 +87,7 @@ function CalendarSidebar({
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdding(true)}>{t('sidebar.newCalendar')}</button>
         )}
 
-        <h3>{t('sidebar.show')}</h3>
+        <h2>{t('sidebar.show')}</h2>
         <ul className="cal-list">
           {allTypes.map((typeKey) => (
             <li key={typeKey}>
@@ -140,5 +139,5 @@ function CalendarSidebar({
 export default CalendarSidebar;
 
 // <details>/<summary> = a native html collapsible block: open on desktop, closed on phones (startOpen)
-// style={{ accentColor }} colors the checkbox with the calendar color
+// style={{ '--dot': color }} = the calendar color for the hatched swatch (.cal-dot in notebook.css)
 // holidays is a virtual calendar: its checkbox only changes a local filter, there is nothing to save on the server
