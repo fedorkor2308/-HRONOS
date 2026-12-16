@@ -1,10 +1,23 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkDue } from '../src/services/notification.service.js';
+import { checkDue, MAX_ATTEMPTS } from '../src/services/notification.service.js';
+import Event from '../src/models/event.model.js';
 import { startApp, stopApp, call, newUser } from './helpers.js';
 
 
 const inSeconds = (s) => new Date(Date.now() + s * 1000).toISOString();
+
+
+// stands in for trySendEmail: remembers subjects and answers like a working (true) or broken (false) smtp
+function fakeMailer(works) {
+    const subjects = [];
+    const mailer = async (message) => {
+        subjects.push(message.subject);
+        return { sent: works, previewUrl: null };
+    };
+    mailer.subjects = subjects;
+    return mailer;
+}
 
 
 describe('email reminders', () => {
@@ -39,10 +52,58 @@ describe('email reminders', () => {
         const hour = (await create({ type: 'arrangement', title: 'In 1h', start: inSeconds(3600), notifyBefore: 60 })).body;   // due right now
         const later = (await create({ type: 'arrangement', title: 'Later', start: inSeconds(7200), notifyBefore: 15 })).body;
         await new Promise(r => setTimeout(r, 1500));
-        await checkDue();
+        const mailer = fakeMailer(true);
+        await checkDue({ mailer });
+        await checkDue({ mailer });   // second run must not send them again
+        assert.deepEqual(mailer.subjects.sort(), ['Reminder: In 1h', 'Reminder: Soon']);
         assert.ok((await get(soon._id)).notifiedAt);
         assert.ok((await get(hour._id)).notifiedAt);
         assert.equal((await get(later._id)).notifiedAt, undefined);
+    });
+
+    it('a failed email is not marked as sent and is retried later', async () => {
+        const e = (await create({ type: 'arrangement', title: 'Flaky', start: inSeconds(3600), notifyBefore: 60 })).body;   // due now
+        await checkDue({ mailer: fakeMailer(false) });   // smtp down
+        let saved = await get(e._id);
+        assert.equal(saved.notifiedAt, null);
+        assert.equal(saved.notifyAttempts, 1);
+        assert.ok(new Date(saved.notifyRetryAt) > new Date());
+
+        const ok = fakeMailer(true);
+        await checkDue({ mailer: ok });   // retry time has not come yet
+        assert.deepEqual(ok.subjects, []);
+
+        await Event.updateOne({ _id: e._id }, { $set: { notifyRetryAt: new Date(Date.now() - 1000) } });
+        await checkDue({ mailer: ok });
+        assert.deepEqual(ok.subjects, ['Reminder: Flaky']);
+        saved = await get(e._id);
+        assert.ok(saved.notifiedAt);
+    });
+
+    it('gives up after the last attempt and never marks it as sent', async () => {
+        const e = (await create({ type: 'arrangement', title: 'Hopeless', start: inSeconds(3600), notifyBefore: 60 })).body;
+        await Event.updateOne({ _id: e._id }, { $set: { notifyAttempts: MAX_ATTEMPTS - 1 } });
+        await checkDue({ mailer: fakeMailer(false) });
+        await Event.updateOne({ _id: e._id }, { $set: { notifyRetryAt: new Date(Date.now() - 1000) } });
+        const ok = fakeMailer(true);
+        await checkDue({ mailer: ok });
+        assert.deepEqual(ok.subjects, []);
+        const saved = await get(e._id);
+        assert.equal(saved.notifyAttempts, MAX_ATTEMPTS);
+        assert.equal(saved.notifiedAt, null);
+
+        const moved = (await call('PATCH', `/events/${e._id}`, user.token, { start: inSeconds(7200) })).body;   // new time = new chances
+        assert.equal(moved.notifyAttempts, 0);
+    });
+
+    it('skips (and does not retry) reminders of users who turned emails off', async () => {
+        await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: false });
+        const e = (await create({ type: 'arrangement', title: 'Muted', start: inSeconds(3600), notifyBefore: 60 })).body;
+        const mailer = fakeMailer(true);
+        await checkDue({ mailer });
+        assert.deepEqual(mailer.subjects, []);
+        assert.ok((await get(e._id)).notifiedAt);
+        await call('PATCH', '/auth/me/notifications', user.token, { emailNotifications: true });
     });
 
     it('moving an event re-arms the reminder, renaming does not, null turns it off', async () => {

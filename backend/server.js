@@ -1,5 +1,6 @@
 import app from './src/app.js';
 import { connectDB, disconnectDB } from './src/config/db.js';
+import { checkEnv } from './src/config/env.js';
 import { startNotificationJob, stopNotificationJob } from './src/services/notification.service.js';
 
 
@@ -7,8 +8,9 @@ const PORT = process.env.PORT || 3000;
 
 
 async function start() {
-    if (!process.env.MONGO_URI) {
-        console.error('MONGO_URI is not set (copy .env.example to .env).');
+    const problems = checkEnv(process.env);   // fail fast with a clear message instead of 500s on every login
+    if (problems.length) {
+        problems.forEach(p => console.error(p));
         process.exit(1);
     }
     try {

@@ -46,6 +46,21 @@ describe('calendars, sharing and rights', () => {
         assert.equal(shared.isMyMain, false);
     });
 
+    it('inviting the same email again renews the link and keeps a real expiry date', async () => {
+        const email = 'again@test.com';
+        await call('POST', `/calendars/${cal._id}/invitations`, owner.token, { email });
+        const first = await Invitation.collection.findOne({ email });   // raw driver read: no mongoose defaults filled in
+        assert.equal((await call('POST', `/calendars/${cal._id}/invitations`, owner.token, { email })).status, 201);
+        const renewed = await Invitation.collection.findOne({ email });
+        assert.notEqual(renewed.token, first.token);   // the old link stops working
+        assert.ok(renewed.expiresAt instanceof Date, 'expiresAt must be stored, otherwise the TTL index never deletes it');
+        const daysLeft = (renewed.expiresAt - Date.now()) / (24 * 60 * 60 * 1000);
+        assert.ok(daysLeft > 6.9 && daysLeft <= 7, `expected ~7 days, got ${daysLeft}`);
+
+        await Invitation.collection.updateOne({ email }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+        assert.equal((await call('GET', `/invitations/${renewed.token}`)).status, 410);   // expired link is refused
+    });
+
     it('only the owner can edit, invite or delete', async () => {
         assert.equal((await call('PATCH', `/calendars/${cal._id}`, member.token, { name: 'Hacked' })).status, 403);
         assert.equal((await call('POST', `/calendars/${cal._id}/invitations`, member.token, { email: 'x@test.com' })).status, 403);
