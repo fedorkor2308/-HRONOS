@@ -338,27 +338,55 @@ git config --global pull.rebase true
 git config --global rebase.autoStash true
 ```
 
-3. Склонируйте репозиторий и создайте `.env`:
+3. Склонируйте репозиторий:
 
 ```bash
-git clone https://github.com/OWNER/chronos.git
+git clone https://github.com/fedorkor2308/-HRONOS.git chronos
 cd chronos
-cp .env.example .env
 ```
 
 Если Git просит пароль, войдите через [GitHub Desktop](https://desktop.github.com/) или [GitHub CLI](https://cli.github.com/) (`gh auth login`).
 
-Файл `.env` хранит пароли и ключи. Он в `.gitignore` и **никогда не попадает в Git**.
-
 ## Запуск
 
-> Раздел заполняется в задаче `#24`, когда будет готов `docker-compose.yml`.
+1. Создайте `backend/.env` из примера:
 
 ```bash
-docker compose up --build
+cp backend/.env.example backend/.env
 ```
 
-Остановить: `Ctrl+C`, затем `docker compose down`.
+2. Впишите в `backend/.env` свой секрет для токенов входа. Сгенерировать его можно командой `openssl rand -hex 32`:
+
+```
+JWT_SECRET=<64 символа из openssl>
+```
+
+Со значением из примера сервер **не запустится**: этот пример лежит в Git, и с ним любой мог бы подделать вход. Остальные значения можно не менять. Если `SMTP_HOST` пустой, письма уходят в тестовый ящик Ethereal, а ссылку на письмо показывает `docker compose logs backend`.
+
+Файл `.env` хранит пароли и ключи. Он в `.gitignore` и **никогда не попадает в Git**.
+
+3. Запустите все сервисы (MongoDB, backend, frontend):
+
+```bash
+docker compose up -d --build
+```
+
+| Что | Адрес |
+|---|---|
+| Приложение | http://localhost:5173 |
+| API, проверка здоровья | http://localhost:3000/api/health |
+
+Логи backend: `docker compose logs -f backend`. Остановить: `docker compose down`. Данные базы при этом сохраняются.
+
+4. Тесты backend (нужен Node.js и запущенная MongoDB из compose):
+
+```bash
+cd backend
+npm ci
+npm test
+```
+
+Тесты пишут в отдельную базу `chronos_test` и не трогают данные приложения.
 
 ---
 
