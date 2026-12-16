@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import Invitation from '../models/invitation.model.js';
+import Invitation, { INVITE_DAYS } from '../models/invitation.model.js';
 import { trySendEmail, escapeHtml } from '../utils/email.js';
 
 
@@ -14,7 +14,9 @@ async function createOrRenewInvitation({ calendar, email, invitedBy }) {
     if (existing) {
         existing.token = newToken();   // old link stops working
         existing.invitedBy = invitedBy._id;
-        existing.expiresAt = undefined;   // undefined -> default again = now + 7 days
+        // explicit date: undefined would $unset the field (defaults apply only to new docs),
+        // and without expiresAt the TTL index never deletes the invite and the link never expires
+        existing.expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000);
         await existing.save();
         return existing;
     }
@@ -44,7 +46,9 @@ function formatDate(date, timezone, allDay) {
 
 
 // arrangement invitees get an email with the details (no account needed)
-async function sendEventInvites(event, emails, inviter, calendarName) {
+async function sendEventInvites(event, emails, inviter, calendarName, shareToken) {
+    const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const link = shareToken ? `${baseUrl}/events/shared/${shareToken}` : '';
     const when = event.allDay
         ? formatDate(event.start, inviter.timezone, true)
         : `${formatDate(event.start, inviter.timezone)} - ${formatDate(event.end, inviter.timezone)} (${inviter.timezone})`;
@@ -55,10 +59,31 @@ async function sendEventInvites(event, emails, inviter, calendarName) {
                <p>When: ${escapeHtml(when)}</p>
                ${event.location ? `<p>Where: ${escapeHtml(event.location)}</p>` : ''}
                ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
-               <p>Calendar: ${escapeHtml(calendarName)}</p>`,
+               <p>Calendar: ${escapeHtml(calendarName)}</p>
+               ${link ? `<p><a href="${link}">Open event and add to your calendar</a></p>` : ''}`,
     })));
     return emails.map((email, i) => ({ email, ...results[i] }));
 }
 
 
-export { createOrRenewInvitation, sendCalendarInvite, sendEventInvites };
+async function sendSharedEventLink(event, email, sender, shareToken) {
+    const baseUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const link = `${baseUrl}/events/shared/${shareToken}`;
+    const when = event.allDay
+        ? formatDate(event.start, sender.timezone, true)
+        : (event.type === 'reminder' || String(event.end) === String(event.start)
+            ? `${formatDate(event.start, sender.timezone)} (${sender.timezone})`
+            : `${formatDate(event.start, sender.timezone)} - ${formatDate(event.end, sender.timezone)} (${sender.timezone})`);
+    return trySendEmail({
+        to: email,
+        subject: `${sender.login} shared an event with you: "${event.title}"`,
+        html: `<p><b>${escapeHtml(sender.login)}</b> shared an event with you in Chronos: <b>${escapeHtml(event.title)}</b>.</p>
+               <p>When: ${escapeHtml(when)}</p>
+               ${event.location ? `<p>Where: ${escapeHtml(event.location)}</p>` : ''}
+               ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
+               <p><a href="${link}">Open shared event</a></p>`,
+    });
+}
+
+
+export { createOrRenewInvitation, sendCalendarInvite, sendEventInvites, sendSharedEventLink };

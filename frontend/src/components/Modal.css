@@ -1,0 +1,99 @@
+/* modal dialog = a sticky note taped onto the notebook (component: Modal.jsx) */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;   /* = top/right/bottom/left 0, covers the whole screen */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--overlay);
+}
+
+.modal {
+  position: relative;
+  isolation: isolate;   /* the paper layer (z-index: -1) stays inside the dialog, above the overlay */
+  width: 100%;
+  max-width: 460px;
+  color: var(--text);
+}
+
+.modal:focus {
+  outline: none;   /* focused by code on open only so screen readers start at the title; it is not a control */
+}
+
+/* the note itself is a separate layer turned a little: the content stays straight, so text and fields are sharp */
+.modal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 6%, transparent), transparent 18px),   /* the glued strip at the top of a sticky note */
+    var(--texture-grain),
+    var(--sticky);
+  border-radius: 2px 2px 4px 24px / 2px 2px 4px 14px;   /* the bottom-left corner curls up */
+  box-shadow: var(--shadow-sticky);
+  transform: rotate(-0.8deg);
+}
+
+/* a piece of tape over the top edge */
+.modal::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 1;
+  width: 110px;
+  height: 26px;
+  background: var(--sticky-tape);
+  border-left: 1px dashed var(--sticky-tape-edge);   /* torn ends */
+  border-right: 1px dashed var(--sticky-tape-edge);
+  box-shadow: 0 1px 2px var(--sticky-tape-edge);
+  transform: translateX(-50%) rotate(-3deg);
+  pointer-events: none;
+}
+
+.modal-scroll {
+  max-height: 90vh;
+  max-height: 90dvh;   /* phones: the visible height without the browser bars (older browsers use the line above) */
+  overflow-y: auto;
+  padding: 26px 22px 20px;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-head h2 {
+  margin: 0 0 8px;
+  font-size: var(--hand-lg);
+  overflow-wrap: anywhere;   /* very long titles break instead of overflowing */
+}
+
+@media (max-width: 520px) {
+  .modal::after {
+    transform: none;   /* a full-width note turned would stick out of the screen */
+  }
+
+  .modal-scroll {
+    padding: 24px 16px 16px;
+  }
+}
+
+/* Windows high contrast: no paper layer and tape, a plain frame instead */
+@media (forced-colors: active) {
+  .modal {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .modal::before,
+  .modal::after {
+    display: none;
+  }
+}

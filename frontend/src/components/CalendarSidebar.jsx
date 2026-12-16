@@ -4,15 +4,18 @@ import { Link } from 'react-router-dom';
 import { createCalendar, updateMySettings } from '../api/calendars';
 import { errorText } from '../api/client';
 import { fetchCalendars } from '../store/calendarsSlice';
+import { useI18n } from '../i18n/LanguageContext';
 
 
-const TYPE_LABELS = { arrangement: 'Arrangements', reminder: 'Reminders', task: 'Tasks' };
+const TYPE_LABEL_KEYS = { arrangement: 'type.arrangements', reminder: 'type.reminders', task: 'type.tasks' };
 
 
 function CalendarSidebar({
-  calendars, showHolidays, onToggleHolidays, types, allTypes, onToggleType, tagInput, onTagChange, onError, startOpen,
+  calendars, showHolidays, onToggleHolidays, types, allTypes, onToggleType,
+  tagInput, onTagChange, availableTags = [], activeTag = '', onPickTag, onError, startOpen,
 }) {
   const dispatch = useDispatch();
+  const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState('#2e9e6b');
@@ -41,9 +44,9 @@ function CalendarSidebar({
   return (
     <aside className="sidebar">
       <details open={startOpen}>
-        <summary>Calendars &amp; filters</summary>
+        <summary>{t('sidebar.title')}</summary>
 
-        <h3>My calendars</h3>
+        <h2>{t('sidebar.myCalendars')}</h2>
         <ul className="cal-list">
           {calendars.map((c) => (
             <li key={c._id}>
@@ -53,16 +56,15 @@ function CalendarSidebar({
                   checked={c.virtual ? showHolidays : !c.hidden}
                   disabled={c.isMyMain}   // my main calendar can't be hidden (spec), a shared one can
                   onChange={() => (c.virtual ? onToggleHolidays() : toggleCalendar(c))}
-                  style={{ accentColor: c.color }}
                 />
-                <span className="cal-dot" style={{ background: c.color }} />
+                <span className="cal-dot" style={{ '--dot': c.color }} />
                 <span className="cal-name" title={c.name}>
                   {c.name}
                   {c.role === 'member' && <span className="muted"> · {c.owner?.login}</span>}
                 </span>
               </label>
               {!c.virtual && (
-                <Link to={`/calendars/${c._id}`} className="cal-settings" aria-label={`Settings of ${c.name}`} title="Settings">⚙</Link>
+                <Link to={`/calendars/${c._id}`} className="cal-settings" aria-label={t('sidebar.settingsOf', { name: c.name })} title={t('sidebar.settings')}>⚙</Link>
               )}
             </li>
           ))}
@@ -73,34 +75,61 @@ function CalendarSidebar({
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Calendar name"
+              placeholder={t('sidebar.calendarName')}
               maxLength={50}
               autoFocus
             />
-            <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} aria-label="Color" />
-            <button type="submit" className="btn" disabled={!newName.trim()}>Add</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
+            <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} aria-label={t('sidebar.color')} />
+            <button type="submit" className="btn" disabled={!newName.trim()}>{t('common.add')}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>{t('common.cancel')}</button>
           </form>
         ) : (
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdding(true)}>+ New calendar</button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdding(true)}>{t('sidebar.newCalendar')}</button>
         )}
 
-        <h3>Show</h3>
+        <h2>{t('sidebar.show')}</h2>
         <ul className="cal-list">
-          {allTypes.map((t) => (
-            <li key={t}>
+          {allTypes.map((typeKey) => (
+            <li key={typeKey}>
               <label className="cal-item">
-                <input type="checkbox" checked={types.includes(t)} onChange={() => onToggleType(t)} />
-                <span className={`type-badge type-${t}`}>{TYPE_LABELS[t]}</span>
+                <input type="checkbox" checked={types.includes(typeKey)} onChange={() => onToggleType(typeKey)} />
+                <span className={`type-badge type-${typeKey}`}>{t(TYPE_LABEL_KEYS[typeKey])}</span>
               </label>
             </li>
           ))}
         </ul>
 
         <label className="field">
-          <span>Tag (e.g. work, home)</span>
-          <input value={tagInput} onChange={(e) => onTagChange(e.target.value)} placeholder="all tags" maxLength={30} />
+          <span>{t('sidebar.tagLabel')}</span>
+          <div className="tag-input-wrap">
+            <input value={tagInput} onChange={(e) => onTagChange(e.target.value)} placeholder={t('sidebar.allTags')} maxLength={30} />
+            {tagInput && (
+              <button type="button" className="tag-clear" onClick={() => onPickTag('')} aria-label={t('sidebar.clearTag')}>×</button>
+            )}
+          </div>
         </label>
+
+        {availableTags.length > 0 && (
+          <div className="tag-chips" role="group" aria-label={t('sidebar.filterByTag')}>
+            <button
+              type="button"
+              className={`tag-chip${!activeTag ? ' active' : ''}`}
+              onClick={() => onPickTag('')}
+            >
+              {t('common.all')}
+            </button>
+            {availableTags.map((tagVal) => (
+              <button
+                key={tagVal}
+                type="button"
+                className={`tag-chip${activeTag === tagVal ? ' active' : ''}`}
+                onClick={() => onPickTag(activeTag === tagVal ? '' : tagVal)}
+              >
+                #{tagVal}
+              </button>
+            ))}
+          </div>
+        )}
       </details>
     </aside>
   );
@@ -110,5 +139,5 @@ function CalendarSidebar({
 export default CalendarSidebar;
 
 // <details>/<summary> = a native html collapsible block: open on desktop, closed on phones (startOpen)
-// style={{ accentColor }} colors the checkbox with the calendar color
+// style={{ '--dot': color }} = the calendar color for the hatched swatch (.cal-dot in notebook.css)
 // holidays is a virtual calendar: its checkbox only changes a local filter, there is nothing to save on the server

@@ -43,6 +43,28 @@ const userSchema = new mongoose.Schema({
             message: 'Unknown timezone.',
         },
     },
+    isVerified: {
+        type: Boolean,
+        default: false,
+    },
+    verificationToken: {
+        type: String,
+        select: false,
+    },
+    verificationTokenExpires: {
+        type: Date,
+        select: false,
+    },
+    emailNotifications: {
+        type: Boolean,
+        default: true,
+    },
+    defaultNotifyBefore: {
+        type: Number,
+        default: null,
+        min: [0, 'Reminder time cannot be negative.'],
+        max: [7 * 24 * 60, 'Reminder can be at most 7 days before.'],
+    },
 }, { timestamps: true });   // adds createdAt and updatedAt automatically
 
 

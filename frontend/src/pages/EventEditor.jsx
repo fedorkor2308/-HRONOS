@@ -1,34 +1,46 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { createEvent, getEvent, updateEvent, deleteEvent } from '../api/events';
+import { createEvent, getEvent, getEventTags, updateEvent, deleteEvent } from '../api/events';
 import { errorText } from '../api/client';
 import { fetchCalendars, realCalendars } from '../store/calendarsSlice';
 import { allDayDate, allDayIso, addDays, toLocalInput, fromLocalInput } from '../utils/dates';
+import { normalizeTag, mergeTags } from '../utils/tags';
+import { useI18n } from '../i18n/LanguageContext';
+
+
+function defaultNotifyFor(type, user) {
+  if (user?.emailNotifications === false) return '';
+  if (user?.defaultNotifyBefore !== null && user?.defaultNotifyBefore !== undefined) {
+    return String(user.defaultNotifyBefore);
+  }
+  return type === 'reminder' ? '0' : '';
+}
 
 
 // the form keeps dates as input strings:
 // all-day -> 'YYYY-MM-DD' (end INCLUSIVE, like people think), timed -> 'YYYY-MM-DDTHH:mm' local
-function emptyForm(params, calendarId) {
+function emptyForm(params, calendarId, user) {
   const allDay = params.get('allDay') === 'true';
   const start = params.get('start');
   const end = params.get('end');
+  const type = params.get('type') || 'arrangement';
   const now = new Date();
   now.setMinutes(0, 0, 0);
   now.setHours(now.getHours() + 1);   // default: next full hour
   return {
-    type: params.get('type') || 'arrangement',
+    type,
     title: params.get('title') || '',
     calendar: params.get('calendar') || calendarId || '',
     allDay,
     start: start ? (allDay ? allDayDate(start) : toLocalInput(start)) : toLocalInput(now),
     end: end ? (allDay ? addDays(allDayDate(end), -1) : toLocalInput(end)) : '',
     description: '',
-    tag: '',
+    tag: normalizeTag(params.get('tag') || ''),
     location: '',
     invitees: '',
     remindAt: '',
-    notifyBefore: params.get('type') === 'reminder' ? '0' : '',   // reminders email "at start" by default, others off
+    notifyBefore: defaultNotifyFor(type, user),   // reminders email "at start" by default, others off
     priority: 'medium',
     done: false,
   };
@@ -37,13 +49,13 @@ function emptyForm(params, calendarId) {
 
 // options of the "Email reminder" select: value = minutes before start, '' = no email
 const NOTIFY_OPTIONS = [
-  ['', 'No email'],
-  ['0', 'At start'],
-  ['5', '5 minutes before'],
-  ['15', '15 minutes before'],
-  ['30', '30 minutes before'],
-  ['60', '1 hour before'],
-  ['1440', '1 day before'],
+  ['', 'notify.none'],
+  ['0', 'notify.atStart'],
+  ['5', 'notify.5m'],
+  ['15', 'notify.15m'],
+  ['30', 'notify.30m'],
+  ['60', 'notify.1h'],
+  ['1440', 'notify.1d'],
 ];
 
 
@@ -71,7 +83,7 @@ function toBody(form, isNew) {   // form strings -> what the backend expects
   const body = {
     title: form.title.trim(),
     description: form.description.trim(),
-    tag: form.tag.trim(),
+    tag: normalizeTag(form.tag),
     allDay: form.allDay,
     notifyBefore: form.notifyBefore === '' ? null : Number(form.notifyBefore),   // null = no email reminder
   };
@@ -100,10 +112,10 @@ function toBody(form, isNew) {   // form strings -> what the backend expects
 }
 
 
-function validate(form) {
-  if (!form.title.trim()) return 'Title is required.';
-  if (!form.start) return 'Start is required.';
-  if (form.end && form.type !== 'reminder' && form.end < form.start) return 'End must be after start.';   // same format strings compare correctly
+function validate(form, t) {
+  if (!form.title.trim()) return t('editor.valTitle');
+  if (!form.start) return t('editor.valStart');
+  if (form.end && form.type !== 'reminder' && form.end < form.start) return t('editor.valEnd');   // same format strings compare correctly
   return '';
 }
 
@@ -114,6 +126,8 @@ function EventEditor() {
   const [params] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { t } = useI18n();
+  const { user } = useSelector((state) => state.auth);
   const { items } = useSelector((state) => state.calendars);
   const calendars = realCalendars(items);
 
@@ -121,6 +135,11 @@ function EventEditor() {
   const [canEdit, setCanEdit] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [userTags, setUserTags] = useState([]);
+
+  useEffect(() => {
+    getEventTags().then(setUserTags).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!items.length) dispatch(fetchCalendars());   // page opened directly by url
@@ -128,16 +147,16 @@ function EventEditor() {
 
   useEffect(() => {   // fill the form: from the url (new) or from the api (edit)
     if (isNew) {
-      if (calendars.length && !form) setForm(emptyForm(params, calendars.find((c) => c.isMyMain)?._id));
+      if (calendars.length && user && !form) setForm(emptyForm(params, calendars.find((c) => c.isMyMain)?._id, user));
       return;
     }
     getEvent(id)
       .then((e) => { setForm(fromEvent(e)); setCanEdit(e.canEdit); })
       .catch((err) => setError(errorText(err)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, isNew, calendars.length]);
+  }, [id, isNew, calendars.length, user]);
 
-  if (!form) return <p>{error || 'Loading...'}</p>;
+  if (!form) return <p>{error || t('common.loading')}</p>;
 
   const set = (field, value) => setForm({ ...form, [field]: value });
   const onChange = (e) => {
@@ -160,17 +179,20 @@ function EventEditor() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    const problem = validate(form);
+    const problem = validate(form, t);
     if (problem) return setError(problem);
     setSaving(true);
     try {
       const body = toBody(form, isNew);
       const saved = isNew ? await createEvent(body) : await updateEvent(id, body);
       const sent = saved.invites?.filter((i) => i.sent).length;
+      const notice = sent
+        ? (sent === 1 ? t('editor.savedInvitedOne') : t('editor.savedInvitedMany', { count: sent }))
+        : t('editor.saved');
       navigate('/', {
         state: {
           date: body.start,   // the calendar opens on the event's date
-          notice: sent ? `Saved. Invitations sent to ${sent} ${sent === 1 ? 'person' : 'people'}.` : 'Saved.',
+          notice,
         },
       });
     }
@@ -181,44 +203,44 @@ function EventEditor() {
   };
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete "${form.title}"?`)) return;
+    if (!window.confirm(t('preview.deleteConfirm', { title: form.title }))) return;
     try {
       await deleteEvent(id);
-      navigate('/', { state: { notice: 'Event deleted.' } });
+      navigate('/', { state: { notice: t('editor.deleted') } });
     }
     catch (err) { setError(errorText(err)); }
   };
 
   if (!canEdit) {
-    return <p className="form-error">You can edit only your own events (or any event in calendars you own).</p>;
+    return <p className="form-error">{t('editor.cantEdit')}</p>;
   }
 
   const dateType = form.allDay ? 'date' : 'datetime-local';
 
   return (
     <section className="editor">
-      <h1>{isNew ? 'New event' : 'Edit event'}</h1>
+      <h1>{isNew ? t('editor.newTitle') : t('editor.editTitle')}</h1>
       <form className="form" onSubmit={onSubmit} noValidate>
         {isNew && (
           <fieldset className="type-switch">
-            <legend>Type</legend>
-            {['arrangement', 'reminder', 'task'].map((t) => (
-              <label key={t} className={form.type === t ? 'active' : ''}>
-                <input type="radio" name="type" value={t} checked={form.type === t} onChange={onChange} />
-                {t[0].toUpperCase() + t.slice(1)}
+            <legend>{t('editor.type')}</legend>
+            {['arrangement', 'reminder', 'task'].map((typeVal) => (
+              <label key={typeVal} className={`type-opt-${typeVal}${form.type === typeVal ? ' active' : ''}`}>
+                <input type="radio" name="type" value={typeVal} checked={form.type === typeVal} onChange={onChange} />
+                {t(`type.${typeVal}`)}
               </label>
             ))}
           </fieldset>
         )}
 
         <label className="field">
-          <span>Title *</span>
+          <span>{t('editor.title')}</span>
           <input name="title" value={form.title} onChange={onChange} maxLength={100} autoFocus />
         </label>
 
         {isNew && (
           <label className="field">
-            <span>Calendar</span>
+            <span>{t('editor.calendar')}</span>
             <select name="calendar" value={form.calendar} onChange={onChange}>
               {calendars.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
@@ -226,37 +248,40 @@ function EventEditor() {
         )}
 
         <label className="check">
-          <input type="checkbox" checked={form.allDay} onChange={toggleAllDay} /> All day
+          <input type="checkbox" checked={form.allDay} onChange={toggleAllDay} /> {t('editor.allDay')}
         </label>
 
         <div className="field-row">
           <label className="field">
-            <span>{form.type === 'reminder' ? 'When *' : 'Start *'}</span>
+            <span>{form.type === 'reminder' ? t('editor.when') : t('editor.start')}</span>
             <input type={dateType} name="start" value={form.start} onChange={onChange} />
           </label>
           {form.type !== 'reminder' && (
             <label className="field">
-              <span>End {form.type === 'arrangement' && !form.allDay ? '(empty = 1 hour)' : ''}</span>
+              <span>{t('editor.end')}{form.type === 'arrangement' && !form.allDay ? t('editor.endDefault1h') : ''}</span>
               <input type={dateType} name="end" value={form.end} onChange={onChange} min={form.start} />
             </label>
           )}
         </div>
 
         <label className="field">
-          <span>Email reminder (sent to you)</span>
+          <span>{t('editor.emailReminder')}</span>
           <select name="notifyBefore" value={form.notifyBefore} onChange={onChange}>
-            {NOTIFY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {NOTIFY_OPTIONS.map(([value, labelKey]) => <option key={value} value={value}>{t(labelKey)}</option>)}
           </select>
         </label>
+        {user?.emailNotifications === false && (
+          <p className="muted notify-hint">{t('notify.turnedOffHint')}</p>
+        )}
 
         {form.type === 'arrangement' && (
           <>
             <label className="field">
-              <span>Location</span>
+              <span>{t('editor.location')}</span>
               <input name="location" value={form.location} onChange={onChange} maxLength={200} />
             </label>
             <label className="field">
-              <span>Invite by email (separate with commas)</span>
+              <span>{t('editor.inviteByEmail')}</span>
               <input name="invitees" value={form.invitees} onChange={onChange} placeholder="friend@mail.com, colleague@mail.com" />
             </label>
           </>
@@ -264,7 +289,7 @@ function EventEditor() {
 
         {form.type === 'reminder' && (
           <label className="field">
-            <span>Or remind me at an exact time (optional, replaces the option above)</span>
+            <span>{t('editor.remindExact')}</span>
             <input type="datetime-local" name="remindAt" value={form.remindAt} onChange={onChange} />
           </label>
         )}
@@ -272,35 +297,50 @@ function EventEditor() {
         {form.type === 'task' && (
           <div className="field-row">
             <label className="field">
-              <span>Priority</span>
+              <span>{t('editor.priority')}</span>
               <select name="priority" value={form.priority} onChange={onChange}>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
+                <option value="low">{t('priority.low')}</option>
+                <option value="medium">{t('priority.medium')}</option>
+                <option value="high">{t('priority.high')}</option>
               </select>
             </label>
             <label className="check">
-              <input type="checkbox" name="done" checked={form.done} onChange={onChange} /> Done
+              <input type="checkbox" name="done" checked={form.done} onChange={onChange} /> {t('editor.done')}
             </label>
           </div>
         )}
 
         <label className="field">
-          <span>Description</span>
+          <span>{t('editor.description')}</span>
           <textarea name="description" value={form.description} onChange={onChange} rows={4} maxLength={1000} />
         </label>
 
         <label className="field">
-          <span>Tag (e.g. work, home)</span>
-          <input name="tag" value={form.tag} onChange={onChange} maxLength={30} />
+          <span>{t('editor.tag')}</span>
+          <input name="tag" value={form.tag} onChange={onChange} maxLength={30} placeholder={t('editor.tagPlaceholder')} />
         </label>
+        <div className="tag-chips" role="group" aria-label={t('quick.suggestedTags')}>
+          {mergeTags(userTags).map((tagVal) => {
+            const active = normalizeTag(form.tag) === tagVal;
+            return (
+              <button
+                key={tagVal}
+                type="button"
+                className={`tag-chip${active ? ' active' : ''}`}
+                onClick={() => set('tag', active ? '' : tagVal)}
+              >
+                #{tagVal}
+              </button>
+            );
+          })}
+        </div>
 
         {error && <p className="form-error" role="alert">{error}</p>}
 
         <div className="modal-actions">
-          {!isNew && <button type="button" className="btn btn-danger" onClick={onDelete}>Delete</button>}
-          <button type="button" className="btn btn-ghost" onClick={() => navigate(-1)}>Cancel</button>
-          <button type="submit" className="btn" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          {!isNew && <button type="button" className="btn btn-danger" onClick={onDelete}>{t('common.delete')}</button>}
+          <button type="button" className="btn btn-ghost" onClick={() => navigate(-1)}>{t('common.cancel')}</button>
+          <button type="submit" className="btn" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
         </div>
       </form>
     </section>

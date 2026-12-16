@@ -1,0 +1,244 @@
+/* login / sign up: an open notebook, the cover page on the left, the form on the right (AuthSpread.jsx) */
+
+.auth-spread {
+  --spine-layer: linear-gradient(to right, var(--spine-shadow), transparent var(--spine-width));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);   /* two equal pages, whatever is inside */
+  grid-template-areas: "cover page";
+  max-width: 960px;
+  margin: 28px auto;
+  border-radius: 3px;
+  box-shadow: var(--shadow-page);
+}
+
+/* the spiral down the middle, one ring per square */
+.auth-spread::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - var(--spiral-width) / 2);
+  z-index: 1;
+  width: var(--spiral-width);
+  background: var(--spiral-rings);
+  background-size: 100% var(--grid-size);
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+
+/* the right page: the form; it bends down into the binding on its left edge */
+.auth-spread > .auth-card {
+  grid-area: page;
+  max-width: none;
+  margin: 0;
+  border-radius: 0 3px 3px 0;
+  box-shadow: none;
+  background:
+    var(--texture-grain),
+    var(--spine-layer),
+    linear-gradient(90deg, transparent calc(var(--margin-offset) - 1px), var(--margin-line) 0, var(--margin-line) calc(var(--margin-offset) + 1px), transparent 0),
+    var(--texture-squares),
+    var(--paper);
+}
+
+/* the left page: the first page of the notebook */
+.auth-cover {
+  grid-area: cover;
+  padding: 28px 40px 28px calc(var(--margin-offset) + 14px);
+  border-radius: 3px 0 0 3px;
+  background:
+    var(--texture-grain),
+    linear-gradient(to left, var(--spine-shadow), transparent var(--spine-width)),
+    linear-gradient(90deg, transparent calc(var(--margin-offset) - 1px), var(--margin-line) 0, var(--margin-line) calc(var(--margin-offset) + 1px), transparent 0),
+    var(--texture-squares),
+    var(--paper);
+}
+
+.auth-cover-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.auth-cover-clock {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: var(--pencil-red);
+}
+
+.auth-cover-tagline {
+  margin: 10px 0 26px;
+  color: var(--muted);
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  line-height: 1.25;
+}
+
+.auth-cover h2 {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 10px;
+  padding-bottom: 4px;
+}
+
+.auth-cover h2::after {   /* underlined by hand */
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -8px;
+  bottom: -2px;
+  height: 8px;
+  background: var(--pencil-blue);
+  -webkit-mask: var(--shape-underline) no-repeat center / 100% 100%;
+  mask: var(--shape-underline) no-repeat center / 100% 100%;
+}
+
+/* the checklist: a box drawn in pencil before every item, a green tick over the done ones */
+.auth-todo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-hand);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.auth-todo li {
+  position: relative;
+  padding: 5px 0 5px 34px;
+}
+
+.auth-todo li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.45em;
+  width: 18px;
+  height: 18px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 2px 4px 2px 5px;
+}
+
+.auth-todo li.is-done::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0.05em;
+  width: 24px;
+  height: 24px;
+  background: var(--pencil-green);
+  -webkit-mask: var(--shape-check) no-repeat center / contain;
+  mask: var(--shape-check) no-repeat center / contain;
+}
+
+/* the reminder item gets the same circled "!" as the reminders in the calendar */
+.auth-bang {
+  position: relative;
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 7px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.auth-bang::after {
+  content: '';
+  position: absolute;
+  inset: -1px -3px;
+  background: var(--pencil-red);
+  -webkit-mask: var(--shape-circle) no-repeat center / 100% 100%;
+  mask: var(--shape-circle) no-repeat center / 100% 100%;
+}
+
+/* "start here ->", pointing at the form across the spiral */
+.auth-start {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 22px -14px 0 0;
+  color: var(--danger);
+  font-family: var(--font-hand);
+  font-size: var(--hand-md);
+  font-weight: 700;
+  transform: rotate(-4deg);
+}
+
+.auth-start-arrow {
+  width: 84px;
+  height: 42px;
+}
+
+/* tablets and phones: one page; the name and the tagline above the form, no checklist and no spiral */
+@media (max-width: 760px) {
+  .auth-spread {
+    --spine-layer: linear-gradient(transparent, transparent);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cover" "page";
+    max-width: 460px;
+    margin: 8px auto;
+    box-shadow: none;
+  }
+
+  .auth-spread::before,
+  .auth-cover-more {
+    display: none;
+  }
+
+  .auth-cover {
+    padding: 0 4px 14px;
+    background: none;
+    text-align: center;
+  }
+
+  .auth-cover-logo {
+    justify-content: center;
+    font-size: 2.6rem;
+  }
+
+  .auth-cover-clock {
+    width: 36px;
+    height: 36px;
+  }
+
+  .auth-cover-tagline {
+    margin: 6px 0 0;
+    font-size: var(--hand-sm);
+  }
+
+  .auth-spread > .auth-card {
+    border-radius: 3px;
+    box-shadow: var(--shadow-page);
+  }
+}
+
+/* Windows high contrast: no drawn ticks, circles and spiral; the items stay as a plain list */
+@media (forced-colors: active) {
+  .auth-spread::before,
+  .auth-cover h2::after,
+  .auth-todo li.is-done::after,
+  .auth-bang::after {
+    display: none;
+  }
+
+  .auth-todo {
+    list-style: disc;
+    padding-left: 20px;
+  }
+
+  .auth-todo li {
+    padding-left: 0;
+  }
+
+  .auth-todo li::before {
+    display: none;
+  }
+}
